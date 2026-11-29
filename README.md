@@ -1,85 +1,118 @@
-# React + Vite
+# KulinerKita — Food Ordering App (Web + Mobile + API)
 
-## Notes API
+A full-stack food ordering system built for the final-semester (UAS) project.
+One **Express + SQLite** API is shared by a **React web app** and a **React
+Native (Expo) mobile app**, with an **AI recommendation** feature.
 
-The Notes feature runs at `/notes`. The local development API is an Express
-server with its own SQLite database in `notes-api/`; the production API is a
-Cloudflare Worker using D1. Neither uses the food-ordering database.
-
-For local development, use Node.js 22.5 or newer. Install the API dependencies
-once from `notes-api/`, set a private JWT secret, and start the local API:
-
-```powershell
-cd notes-api
-npm install
-$env:JWT_SECRET = "replace-this-with-a-random-secret-at-least-32-characters"
-npm run dev
+```
+  Web (React + Vite)  ─┐
+                       ├──►  Express 5 API + SQLite (server/)  ──►  food-ordering.db
+  Mobile (Expo Go)    ─┘
 ```
 
-In a second terminal at the repository root, run `npm run dev`. Open the
-displayed local URL and select **Notes**. Local API requests default to
-`http://localhost:3000`; use a root `.env.local` file with `VITE_API_URL` to
-override it. The local API allows `http://localhost:5173` by default.
+## Features
 
-To verify the local setup:
+- **Menu** — categories, best-seller carousel, bilingual (EN/ID) on web, add to cart with notes.
+- **Cart & checkout** — server-authoritative pricing: subtotal, **10% tax**, **5% service fee**, dine-in / takeaway, payment method (QRIS / cash / transfer).
+- **Orders** — place an order, get a `ORD-xxxxxx` code, track status (pending → in-progress → completed), history and live status page.
+- **AI recommendations** — rule-based recommender (`POST /api/ai/recommend`) that suggests dishes by budget and category using order popularity + price fit.
+- **Accounts & auth** — JWT login for admin and regular users; the first admin self-registers once (bootstrap), then admin registration closes.
+- **Admin dashboard** — full CRUD on the menu, order status updates, delete orders.
+- **Notes** — per-user notes (JWT-protected, user-scoped) demonstrating authenticated CRUD.
+- **Mobile app** — the same menu/orders/AI served through bottom-tab navigation.
 
-1. Open `http://localhost:3000/api/notes`. A JSON array (for example, `[]`)
-   confirms the API is responding.
-2. Open the Vite URL and go to `/notes`.
-3. Register an account, log in, and add a note. Confirm it appears in **My
-   Notes**, then try editing and deleting it.
-4. If the page cannot connect, make sure both terminals are still running and
-   that the frontend is using the API URL shown above.
+## Tech stack
 
-## Admin account
+| Layer | Tech |
+| --- | --- |
+| Web | React 19, Vite, React Router 7, lucide-react |
+| Mobile | React Native, Expo (SDK 58), Expo Go |
+| API | Node.js 22, Express 5, `jsonwebtoken`, `bcryptjs`, `cors` |
+| Database | SQLite via Node's built-in `node:sqlite` (`DatabaseSync`) |
 
-Open `/admin/login` after starting both servers. If no admin exists, this page
-offers registration for the first admin account (password must be at least 8
-characters). Once created, the page switches to login; admin registration is no
-longer public. The old local demo credentials are not used by API-backed admin
-login.
+## Project layout
 
-## Free GitHub-based deployment
+```
+src/            React web app (pages, components, context, translations)
+mobile/         Expo / React Native app (screens, components, context)
+server/         Express + SQLite API (routes, db, middleware, mappers)
+database/       Reference SQL schema
+render.yaml     Render Blueprint for the API
+DEPLOY.md       Step-by-step deployment guide (Render, GitHub Pages, Expo Go)
+```
 
-GitHub Actions deploys the React frontend to GitHub Pages and the Notes API to
-Cloudflare Workers. Cloudflare D1 stores online notes and accounts persistently.
-The free plans have provider usage limits; no paid plan is required for this
-setup. Create a free Cloudflare account and complete this one-time setup:
+## Run locally
 
-1. In Cloudflare, create a D1 database named `food-ordering-notes`. Copy its
-   database ID and your Cloudflare account ID.
-2. Create a Cloudflare API token scoped to this account with **Workers Scripts:
-   Edit** and **D1: Edit** permissions.
-3. In this GitHub repository, open **Settings → Secrets and variables →
-   Actions**. Add repository variables `CLOUDFLARE_ACCOUNT_ID` and
-   `CLOUDFLARE_D1_DATABASE_ID`. Add repository secrets `CLOUDFLARE_API_TOKEN`
-   and `JWT_SECRET` (use a random secret of at least 32 characters; do not
-   commit it).
-4. In **Settings → Pages**, set the build/deployment source to **GitHub Actions**.
-   Run the **Deploy Notes API to Cloudflare** workflow from the **Actions** tab.
-   It applies the D1 schema and publishes the Worker. Find the Worker URL in
-   that workflow's output or Cloudflare's Workers dashboard.
-5. Add the repository Actions variable `VITE_API_URL` with the Worker URL, such
-   as `https://food-ordering-notes-api.<your-subdomain>.workers.dev` (no trailing
-   slash). Re-run **Deploy to GitHub Pages**, or push a new commit to `main`.
+Requires **Node.js 22.5+** (for `node:sqlite`).
 
-After setup, pushes to `main` publish the frontend and redeploy the API when
-`notes-api/` changes. The pages workflow deliberately fails if `VITE_API_URL` is
-missing, instead of publishing a site whose API forms point at localhost. The
-API allows the GitHub Pages origin and local Vite origin by default. Online
-admin/user accounts and notes are stored in D1, not in the local SQLite file.
+**1) API** (terminal 1):
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+```powershell
+cd server
+npm install
+$env:JWT_SECRET = "replace-with-a-random-secret-at-least-32-characters"
+npm start            # http://localhost:3000  (health: /health)
+```
 
-Currently, two official plugins are available:
+The SQLite file `server/food-ordering.db` is created and seeded automatically
+(4 categories, 9 menu items, 3 sample orders) on first run.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**2) Web** (terminal 2):
 
-## React Compiler
+```powershell
+npm install
+npm run dev          # http://localhost:5173/food-ordering/
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**3) Mobile** (optional):
 
-## Expanding the Oxlint configuration
+```powershell
+cd mobile
+npm install
+# create .env with: EXPO_PUBLIC_API_URL=http://<your-LAN-IP>:3000
+npx expo start       # scan the QR with Expo Go
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## API overview
+
+Base URL: `http://localhost:3000` (local) or your Render URL (production).
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/health` | — | Health check |
+| GET | `/api/categories` | — | List categories |
+| GET | `/api/menu` | — | List menu items |
+| GET | `/api/menu/:id` | — | Menu item detail |
+| POST/PUT/PATCH/DELETE | `/api/menu...` | Admin | Menu CRUD |
+| GET | `/api/orders` | — | List orders |
+| GET | `/api/orders/:code` | — | Order detail |
+| POST | `/api/orders` | — | Place an order (server computes totals) |
+| PATCH | `/api/orders/:code/status` | Admin | Update status |
+| DELETE | `/api/orders/:code` | Admin | Delete order |
+| POST | `/api/ai/recommend` | — | AI recommendations |
+| GET | `/api/admin/bootstrap-status` | — | Has an admin been created? |
+| POST | `/api/admin/register` | — | Register first admin (bootstrap only) |
+| POST | `/api/admin/login` | — | Admin login → JWT |
+| GET | `/api/admin/me` | Admin | Current admin |
+| POST | `/api/auth/register` \| `/api/auth/login` | — | User auth → JWT |
+| GET/POST/PUT/DELETE | `/api/notes...` | User | Per-user notes CRUD |
+
+## Environment variables
+
+| Variable | Where | Notes |
+| --- | --- | --- |
+| `JWT_SECRET` | server | Required, ≥32 chars |
+| `PORT` | server | Defaults to `3000` |
+| `DB_PATH` | server | Optional SQLite path (for a persistent disk) |
+| `VITE_API_URL` | web build | API base URL (GitHub Actions variable) |
+| `EXPO_PUBLIC_API_URL` | mobile | API base URL (in `mobile/.env`) |
+
+## Deployment
+
+See **[DEPLOY.md](DEPLOY.md)** for deploying the API to Render, the web app to
+GitHub Pages, and running the mobile app in Expo Go.
+
+## Demo accounts
+
+There are no hard-coded admin credentials. The **first** visit to `/admin/login`
+offers one-time admin registration; afterwards it becomes login-only.
