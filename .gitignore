@@ -13,6 +13,9 @@ dist-ssr
 *.local
 notes-api/notes.db
 notes-api/.wrangler/
+server/food-ordering.db
+food_ordering.db
+.env
 
 # Editor directories and files
 .vscode/*

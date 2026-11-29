@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: food-ordering-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: 22.13.1
+    # Free plan has an ephemeral filesystem: the SQLite file is recreated and
+    # re-seeded automatically on every restart/redeploy. That is fine for the
+    # demo (menu + sample orders always come back). For durable data, upgrade
+    # to a paid instance and uncomment the disk block below, then set
+    # DB_PATH=/var/data/food-ordering.db in the environment.
+    #
+    # disk:
+    #   name: food-ordering-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
