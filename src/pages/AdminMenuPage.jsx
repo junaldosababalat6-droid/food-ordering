@@ -36,16 +36,20 @@ export const AdminMenuPage = () => {
     setShowForm(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.nameEn.trim() || !formData.nameId.trim() || !formData.descriptionEn.trim() || !formData.descriptionId.trim() || !formData.price || !formData.category) return;
 
-    if (editingItem) {
-      updateMenuItem(editingItem.id, formData);
-    } else {
-      addMenuItem(formData);
+    try {
+      if (editingItem) {
+        await updateMenuItem(editingItem.id, formData);
+      } else {
+        await addMenuItem(formData);
+      }
+      resetForm();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Failed to save menu item.");
     }
-    resetForm();
   };
 
   return (
@@ -194,7 +198,7 @@ export const AdminMenuPage = () => {
                   <td className="fw-bold">{formatIDR(item.price)}</td>
                   <td>
                     <button
-                      onClick={() => toggleMenuAvailability(item.id)}
+                      onClick={() => toggleMenuAvailability(item.id).catch((err) => window.alert(err.message || "Failed to update availability."))}
                       style={{ background: "none", border: "none", cursor: "pointer" }}
                     >
                       {item.available ? (
@@ -216,7 +220,7 @@ export const AdminMenuPage = () => {
                       <button
                         className="icon-btn"
                         style={{ color: "var(--danger)", borderColor: "var(--danger)" }}
-                        onClick={() => { if (window.confirm(t.deleteItemConfirm)) deleteMenuItem(item.id) }}
+                        onClick={() => { if (window.confirm(t.deleteItemConfirm)) deleteMenuItem(item.id).catch((err) => window.alert(err.message || "Failed to delete item.")) }}
                         title={t.delete}
                       >
                         <Trash2 size={16} />

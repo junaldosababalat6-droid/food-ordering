@@ -1,8 +1,9 @@
 import React from "react";
 import { MenuList } from "../components/MenuList";
 import { BannerSlider } from "../components/BannerSlider";
+import { AiRecommendations } from "../components/AiRecommendations";
 import { useApp } from "../context/AppContext";
-import { Store, Truck, Utensils } from "lucide-react";
+import { Store, Truck } from "lucide-react";
 
 export const MenuPage = () => {
   const { tableNumber, orderType, setOrderType, t } = useApp();
@@ -32,6 +33,8 @@ export const MenuPage = () => {
           <Truck size={18} /> {t.takeaway}
         </button>
       </div>
+
+      <AiRecommendations />
 
       <MenuList />
     </div>

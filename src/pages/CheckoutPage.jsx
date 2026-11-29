@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { ArrowLeft, CreditCard, Banknote, QrCode } from "lucide-react";
@@ -6,41 +6,43 @@ import { formatIDR } from "../utils/formatPrice";
 import { getLocalizedMenuField } from "../utils/menuLocalization";
 
 export const CheckoutPage = () => {
-  const { cart, tableNumber, orderType, placeOrder, customerName, setCustomerName, language, t } = useApp();
+  const { cart, tableNumber, placeOrder, customerName, setCustomerName, language, t } = useApp();
   const navigate = useNavigate();
+  const placedRef = useRef(false);
 
   const [paymentMethod, setPaymentMethod] = useState("qris");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const tax = subtotal * 0.1;
   const serviceFee = subtotal * 0.05;
   const grandTotal = subtotal + tax + serviceFee;
 
-  if (cart.length === 0) {
-    navigate("/cart");
-    return null;
-  }
+  useEffect(() => {
+    if (cart.length === 0 && !placedRef.current) {
+      navigate("/cart", { replace: true });
+    }
+  }, [cart.length, navigate]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    placedRef.current = true;
     setIsSubmitting(true);
+    setErrorMsg("");
 
-    setTimeout(() => {
-const newOrder = placeOrder({
-         customerName: customerName.trim() || "Guest",
-         tableNumber,
-         orderType,
-         subtotal,
-         tax,
-         serviceFee,
-         grandTotal,
-         paymentMethod
-       });
-
+    try {
+      const newOrder = await placeOrder({
+        customerName: customerName.trim() || "Guest",
+        tableNumber,
+        paymentMethod,
+      });
       setIsSubmitting(false);
       navigate(`/order-confirmation/${newOrder.id}`);
-    }, 1200);
+    } catch (error) {
+      setIsSubmitting(false);
+      setErrorMsg(error instanceof Error ? error.message : "Order failed. Please try again.");
+    }
   };
 
   return (
@@ -138,6 +140,12 @@ const newOrder = placeOrder({
             <span className="text-accent">{formatIDR(grandTotal)}</span>
           </div>
         </div>
+
+        {errorMsg && (
+          <div role="alert" style={{ background: "rgba(239, 68, 68, 0.1)", color: "var(--danger)", border: "1px solid var(--danger)", padding: "10px", borderRadius: "8px", fontSize: "0.9rem", marginBottom: "16px" }}>
+            {errorMsg}
+          </div>
+        )}
 
         <button
           type="submit"

@@ -131,6 +131,13 @@ export const translations = {
     itemPlural: "items",
     emptyMenu: "No menu items yet. Add your first item to get started.",
     selectCategory: "Select a category",
+    loading: "Loading...",
+    retry: "Retry",
+    aiRecommendations: "AI Recommendations",
+    aiCategory: "Category (optional)",
+    aiBudget: "Budget (Rp, optional)",
+    aiThinking: "AI is thinking...",
+    askAi: "Ask AI",
   },
   id: {
     appName: "KulinerKita",
@@ -264,5 +271,12 @@ export const translations = {
     itemPlural: "item",
     emptyMenu: "Belum ada menu. Tambahkan menu pertama untuk memulai.",
     selectCategory: "Pilih kategori",
+    loading: "Memuat...",
+    retry: "Coba lagi",
+    aiRecommendations: "Rekomendasi AI",
+    aiCategory: "Kategori (opsional)",
+    aiBudget: "Anggaran (Rp, opsional)",
+    aiThinking: "AI sedang berpikir...",
+    askAi: "Tanya AI",
   }
 };

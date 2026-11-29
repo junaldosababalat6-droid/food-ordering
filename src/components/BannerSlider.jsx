@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
-import { TrendingUp, Tag, Star, Clock } from "lucide-react";
+import { TrendingUp, Tag, Star } from "lucide-react";
 import { getLocalizedMenuField } from "../utils/menuLocalization";
 
 const getSlideInfo = (item, idx, t) => {

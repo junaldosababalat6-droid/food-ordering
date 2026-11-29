@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { formatIDR } from "../utils/formatPrice";
 import { ArrowLeft, Search, Package, CheckCircle, Utensils, Truck } from "lucide-react";
@@ -7,7 +7,6 @@ import { getLocalizedMenuField, getPaymentMethodLabel } from "../utils/menuLocal
 
 export const HistoryPage = () => {
   const { orders, t, language, adminUser, customerName } = useApp();
-  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState("riwayat");
   const [searchOrderId, setSearchOrderId] = useState("");

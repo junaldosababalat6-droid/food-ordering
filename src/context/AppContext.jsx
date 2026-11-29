@@ -1,40 +1,40 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
-import { initialMenuItems, initialCategories, initialOrders } from "../data/initialData";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { initialCategories } from "../data/initialData";
 import { translations } from "../translations/translations";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 const ADMIN_TOKEN_KEY = "bite_dash_admin_token";
 
-const restoreMenuTranslations = (item) => {
-  const initialItem = initialMenuItems.find((menuItem) => menuItem.id === item.id);
-  return {
-    ...initialItem,
-    ...item,
-    nameEn: item.nameEn || initialItem?.nameEn || item.name,
-    nameId: item.nameId || initialItem?.nameId || item.name,
-    descriptionEn: item.descriptionEn || initialItem?.descriptionEn || item.description,
-    descriptionId: item.descriptionId || initialItem?.descriptionId || item.description,
-  };
-};
-
 const AppContext = createContext();
+
+function apiFetch(path, options = {}) {
+  const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+  const headers = { ...(options.headers || {}) };
+  if (options.body) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(`${API_URL}${path}`, { ...options, headers });
+}
+
+async function readJson(response) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || "Request failed.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
 
 export const AppProvider = ({ children }) => {
   // Language State
-  const [language, setLanguageState] = useState(() => {
-    return localStorage.getItem("bite_dash_lang") || "en";
-  });
-
+  const [language, setLanguageState] = useState(() => localStorage.getItem("bite_dash_lang") || "en");
   const setLanguage = (lang) => {
     setLanguageState(lang);
     localStorage.setItem("bite_dash_lang", lang);
   };
 
   // Theme State
-  const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem("bite_dash_theme") || "light";
-  });
-
+  const [theme, setThemeState] = useState(() => localStorage.getItem("bite_dash_theme") || "light");
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";
     setThemeState(newTheme);
@@ -46,24 +46,22 @@ export const AppProvider = ({ children }) => {
   }, [theme]);
 
   // Table Number State
-  const [tableNumber, setTableNumberState] = useState(() => {
-    return localStorage.getItem("bite_dash_table") || "1";
-  });
-
+  const [tableNumber, setTableNumberState] = useState(() => localStorage.getItem("bite_dash_table") || "1");
   const setTableNumber = (num) => {
     setTableNumberState(num);
     localStorage.setItem("bite_dash_table", num);
   };
 
   // Order Type State (dine-in / takeaway)
-  const [orderType, setOrderType] = useState(() => {
-    return localStorage.getItem("bite_dash_order_type") || "dine-in";
-  });
+  const [orderType, setOrderType] = useState(() => localStorage.getItem("bite_dash_order_type") || "dine-in");
 
-  // Cart State
+  // Cart State (kept locally; only menu items and orders live on the server)
   const [cart, setCart] = useState(() => {
-    const saved = localStorage.getItem("bite_dash_cart");
-    return saved ? JSON.parse(saved).map(restoreMenuTranslations) : [];
+    try {
+      return JSON.parse(localStorage.getItem("bite_dash_cart") || "[]");
+    } catch {
+      return [];
+    }
   });
 
   useEffect(() => {
@@ -72,17 +70,15 @@ export const AppProvider = ({ children }) => {
 
   const addToCart = (item, quantity = 1, notes = "") => {
     setCart((prevCart) => {
-      // Check if exact same item + notes exists
       const existingIndex = prevCart.findIndex(
         (cartItem) => cartItem.id === item.id && cartItem.notes === notes
       );
       if (existingIndex > -1) {
         const updated = [...prevCart];
-        updated[existingIndex].quantity += quantity;
+        updated[existingIndex] = { ...updated[existingIndex], quantity: updated[existingIndex].quantity + quantity };
         return updated;
-      } else {
-        return [...prevCart, { ...item, quantity, notes }];
       }
+      return [...prevCart, { ...item, quantity, notes }];
     });
   };
 
@@ -97,7 +93,7 @@ export const AppProvider = ({ children }) => {
     }
     setCart((prevCart) => {
       const updated = [...prevCart];
-      updated[index].quantity = quantity;
+      updated[index] = { ...updated[index], quantity };
       return updated;
     });
   };
@@ -105,50 +101,53 @@ export const AppProvider = ({ children }) => {
   const updateCartNotes = (index, notes) => {
     setCart((prevCart) => {
       const updated = [...prevCart];
-      updated[index].notes = notes;
+      updated[index] = { ...updated[index], notes };
       return updated;
     });
   };
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const clearCart = () => setCart([]);
 
-  // Menu Items State
-  const [menuItems, setMenuItems] = useState(() => {
-    const saved = localStorage.getItem("bite_dash_menu");
-    return saved ? JSON.parse(saved).map(restoreMenuTranslations) : initialMenuItems;
-  });
+  // Menu items loaded from the API (single shared backend for web + mobile)
+  const [menuItems, setMenuItems] = useState([]);
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
+
+  const fetchMenu = useCallback(async () => {
+    setMenuLoading(true);
+    setMenuError("");
+    try {
+      const data = await readJson(await apiFetch("/api/menu"));
+      setMenuItems(data);
+    } catch (error) {
+      setMenuError(error instanceof Error ? error.message : "Could not load the menu.");
+    } finally {
+      setMenuLoading(false);
+    }
+  }, []);
+
+  const fetchOrders = useCallback(async () => {
+    setOrdersLoading(true);
+    setOrdersError("");
+    try {
+      const data = await readJson(await apiFetch("/api/orders"));
+      setOrders(data);
+    } catch (error) {
+      setOrdersError(error instanceof Error ? error.message : "Could not load orders.");
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem("bite_dash_menu", JSON.stringify(menuItems));
-  }, [menuItems]);
+    fetchMenu();
+    fetchOrders();
+  }, [fetchMenu, fetchOrders]);
 
-  // Categories State
-  const [categories, setCategories] = useState(() => {
-    const saved = localStorage.getItem("bite_dash_categories");
-    return saved ? JSON.parse(saved) : initialCategories;
-  });
-
-  useEffect(() => {
-    localStorage.setItem("bite_dash_categories", JSON.stringify(categories));
-  }, [categories]);
-
-  // Orders State
-  const [orders, setOrders] = useState(() => {
-    const saved = localStorage.getItem("bite_dash_orders");
-    const savedOrders = saved ? JSON.parse(saved) : initialOrders;
-    return savedOrders.map((order) => ({
-      ...order,
-      items: order.items.map(restoreMenuTranslations),
-    }));
-  });
-
-  useEffect(() => {
-    localStorage.setItem("bite_dash_orders", JSON.stringify(orders));
-  }, [orders]);
-
-  // Admin authentication
+  // Admin authentication (backend-backed via /api/admin/*)
   const [adminUser, setAdminUser] = useState(null);
   const [adminAuthLoading, setAdminAuthLoading] = useState(() => Boolean(localStorage.getItem(ADMIN_TOKEN_KEY)));
   const [adminAuthError, setAdminAuthError] = useState("");
@@ -158,23 +157,11 @@ export const AppProvider = ({ children }) => {
     const token = localStorage.getItem(ADMIN_TOKEN_KEY);
 
     if (!token) {
-      return () => {
-        active = false;
-      };
+      return () => { active = false; };
     }
 
-    fetch(`${API_URL}/api/admin/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) {
-          const error = new Error(data.error || "Admin session is no longer valid.");
-          error.status = response.status;
-          throw error;
-        }
-        return data;
-      })
+    apiFetch("/api/admin/me")
+      .then(readJson)
       .then((admin) => {
         if (active) {
           setAdminUser({ username: admin.username });
@@ -191,21 +178,14 @@ export const AppProvider = ({ children }) => {
         }
       })
       .finally(() => {
-        if (active) {
-          setAdminAuthLoading(false);
-        }
+        if (active) setAdminAuthLoading(false);
       });
 
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   // Current Customer Name State
-  const [customerName, setCustomerNameState] = useState(() => {
-    return localStorage.getItem("bite_dash_customer_name") || "";
-  });
-
+  const [customerName, setCustomerNameState] = useState(() => localStorage.getItem("bite_dash_customer_name") || "");
   const setCustomerName = (name) => {
     setCustomerNameState(name);
     localStorage.setItem("bite_dash_customer_name", name);
@@ -213,23 +193,17 @@ export const AppProvider = ({ children }) => {
 
   const loginAdmin = async (username, password) => {
     try {
-      const response = await fetch(`${API_URL}/api/admin/login`, {
+      const data = await readJson(await fetch(`${API_URL}/api/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        return { success: false, message: data.error || translations[language].loginError };
-      }
-
+      }));
       localStorage.setItem(ADMIN_TOKEN_KEY, data.token);
       setAdminUser({ username: data.username });
       setAdminAuthError("");
       return { success: true };
-    } catch {
-      return { success: false, message: "Cannot reach the admin API. Check that the backend is running." };
+    } catch (error) {
+      return { success: false, message: error instanceof Error ? error.message : "Cannot reach the admin API." };
     }
   };
 
@@ -239,8 +213,9 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem("bite_dash_admin");
   };
 
-  // Delete Order
-  const deleteOrder = (orderId) => {
+  // Orders (backend-backed)
+  const deleteOrder = async (orderId) => {
+    await readJson(await apiFetch(`/api/orders/${encodeURIComponent(orderId)}`, { method: "DELETE" }));
     setOrders((prev) => prev.filter((o) => o.id !== orderId));
   };
 
@@ -251,7 +226,7 @@ export const AppProvider = ({ children }) => {
     const csvRows = [
       headers.join(","),
       ...data.map((row) =>
-        headers.map((h) => `"${String(row[h] || "").replace(/"/g, '""')}"`).join(",")
+        headers.map((h) => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(",")
       ),
     ];
     const csvContent = csvRows.join("\n");
@@ -263,74 +238,84 @@ export const AppProvider = ({ children }) => {
     URL.revokeObjectURL(link.href);
   };
 
-  // Place Order
-  const [lastOrder, setLastOrder] = useState(() => {
-    const savedOrderId = localStorage.getItem("bite_dash_last_order");
-    return orders.find((order) => order.id === savedOrderId) || null;
+  // Place Order — creates the order on the server, which also computes prices.
+  const [lastOrder, setLastOrder] = useState(null);
+
+  const placeOrder = async (orderDetails) => {
+    const serverOrder = await readJson(await fetch(`${API_URL}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customerName: orderDetails.customerName || "Guest",
+        tableNumber: orderDetails.tableNumber || tableNumber,
+        orderType,
+        paymentMethod: orderDetails.paymentMethod,
+        items: cart.map((item) => ({
+          menuItemId: Number(item.id),
+          quantity: item.quantity,
+          notes: item.notes || "",
+        })),
+      }),
+    }));
+
+    setOrders((prev) => [serverOrder, ...prev]);
+    setLastOrder(serverOrder);
+    localStorage.setItem("bite_dash_last_order", serverOrder.id);
+    clearCart();
+    return serverOrder;
+  };
+
+  const updateOrderStatus = async (orderId, newStatus) => {
+    const updated = await readJson(await apiFetch(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: newStatus }),
+    }));
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: updated.status } : o)));
+  };
+
+  // Menu CRUD (backend-backed)
+  const menuBody = (itemData) => ({
+    name: itemData.nameEn || itemData.name || "",
+    nameEn: itemData.nameEn || "",
+    nameId: itemData.nameId || "",
+    description: itemData.descriptionEn || "",
+    descriptionEn: itemData.descriptionEn || "",
+    descriptionId: itemData.descriptionId || "",
+    price: Number(itemData.price),
+    category: itemData.category,
+    image: itemData.image || "",
   });
 
-const placeOrder = (orderDetails) => {
-     const newOrder = {
-       id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
-       tableNumber: orderDetails.tableNumber || tableNumber,
-       customerName: orderDetails.customerName || "Guest",
-       orderType: orderType,
-       items: [...cart],
-       subtotal: orderDetails.subtotal,
-       tax: orderDetails.tax,
-       serviceFee: orderDetails.serviceFee,
-       grandTotal: orderDetails.grandTotal,
-       paymentMethod: orderDetails.paymentMethod,
-       status: "pending",
-       timestamp: new Date().toISOString()
-     };
-
-    setOrders((prev) => [newOrder, ...prev]);
-    setLastOrder(newOrder);
-    localStorage.setItem("bite_dash_last_order", newOrder.id);
-    clearCart();
-    return newOrder;
+  const addMenuItem = async (itemData) => {
+    const created = await readJson(await apiFetch("/api/menu", {
+      method: "POST",
+      body: JSON.stringify(menuBody(itemData)),
+    }));
+    setMenuItems((prev) => [created, ...prev]);
+    return created;
   };
 
-  const updateOrderStatus = (orderId, newStatus) => {
-    setOrders((prev) =>
-      prev.map((ord) => (ord.id === orderId ? { ...ord, status: newStatus } : ord))
-    );
+  const updateMenuItem = async (id, itemData) => {
+    const updated = await readJson(await apiFetch(`/api/menu/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(menuBody(itemData)),
+    }));
+    setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    return updated;
   };
 
-  // Menu CRUD
-  const addMenuItem = (itemData) => {
-    const newItem = {
-      id: Date.now().toString(),
-      ...itemData,
-      name: itemData.nameEn || itemData.nameId || itemData.name || "",
-      description: itemData.descriptionEn || itemData.descriptionId || itemData.description || "",
-      price: Number(itemData.price),
-      available: true
-    };
-    setMenuItems((prev) => [newItem, ...prev]);
-  };
-
-  const updateMenuItem = (id, itemData) => {
-    setMenuItems((prev) =>
-      prev.map((item) => (item.id === id ? {
-        ...item,
-        ...itemData,
-        name: itemData.nameEn || itemData.nameId || itemData.name || "",
-        description: itemData.descriptionEn || itemData.descriptionId || itemData.description || "",
-        price: Number(itemData.price),
-      } : item))
-    );
-  };
-
-  const deleteMenuItem = (id) => {
+  const deleteMenuItem = async (id) => {
+    await readJson(await apiFetch(`/api/menu/${id}`, { method: "DELETE" }));
     setMenuItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const toggleMenuAvailability = (id) => {
-    setMenuItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, available: !item.available } : item))
-    );
+  const toggleMenuAvailability = async (id) => {
+    const current = menuItems.find((item) => item.id === id);
+    const updated = await readJson(await apiFetch(`/api/menu/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ available: !(current?.available ?? true) }),
+    }));
+    setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)));
   };
 
   const t = translations[language];
@@ -355,8 +340,14 @@ const placeOrder = (orderDetails) => {
         updateCartNotes,
         clearCart,
         menuItems,
-        categories,
+        menuLoading,
+        menuError,
+        fetchMenu,
+        categories: initialCategories,
         orders,
+        ordersLoading,
+        ordersError,
+        fetchOrders,
         adminUser,
         adminAuthLoading,
         adminAuthError,
@@ -372,7 +363,7 @@ const placeOrder = (orderDetails) => {
         toggleMenuAvailability,
         lastOrder,
         setLastOrder,
-        t
+        t,
       }}
     >
       {children}

@@ -61,9 +61,13 @@ export const AdminDashboardPage = () => {
     exportToExcel(exportData, "dashboard_pesanan_hari_ini");
   };
 
-  const handleDelete = (orderId) => {
+  const handleDelete = async (orderId) => {
     if (window.confirm(t.deleteOrderConfirm)) {
-      deleteOrder(orderId);
+      try {
+        await deleteOrder(orderId);
+      } catch (error) {
+        window.alert(error instanceof Error ? error.message : "Failed to delete order.");
+      }
     }
   };
 
@@ -142,7 +146,7 @@ export const AdminDashboardPage = () => {
             </button>
             <button className="btn btn-danger" onClick={() => {
               if (window.confirm(t.deleteAllOrdersConfirm)) {
-                todayOrders.forEach((o) => deleteOrder(o.id));
+                todayOrders.forEach((o) => deleteOrder(o.id).catch((err) => window.alert(err.message || "Failed to delete order.")));
               }
             }} style={{ padding: "8px 16px" }}>
               <Trash2 size={16} /> {t.deleteAll}
@@ -210,7 +214,7 @@ export const AdminDashboardPage = () => {
                   <select
                     className="form-select"
                     value={order.status}
-                    onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                    onChange={(e) => updateOrderStatus(order.id, e.target.value).catch((err) => window.alert(err.message || "Failed to update status."))}
                     style={{ fontSize: "0.8rem", padding: "4px 8px" }}
                   >
                     <option value="pending">{t.pending}</option>

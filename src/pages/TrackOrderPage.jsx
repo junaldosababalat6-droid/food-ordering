@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { Search, ArrowLeft, Clock, Package, CheckCircle } from "lucide-react";
 import { formatIDR } from "../utils/formatPrice";
@@ -7,7 +7,6 @@ import { getLocalizedMenuField, getPaymentMethodLabel } from "../utils/menuLocal
 
 export const TrackOrderPage = () => {
   const { orders, t, language } = useApp();
-  const navigate = useNavigate();
 
   const [orderId, setOrderId] = useState("");
   const [found, setFound] = useState(null);

@@ -9,9 +9,16 @@ const TOKEN_KEY = "bite_dash_notes_token";
 const USERNAME_KEY = "bite_dash_notes_username";
 
 const requestNotes = async () => {
-  const response = await fetch(`${API_URL}/api/notes`);
-  const data = await response.json();
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const response = await fetch(`${API_URL}/api/notes`, { headers });
 
+  // Not logged in yet → show an empty list instead of an error.
+  if (response.status === 401) {
+    return [];
+  }
+
+  const data = await response.json();
   if (!response.ok) {
     throw new Error(data.error || "Failed to load notes.");
   }

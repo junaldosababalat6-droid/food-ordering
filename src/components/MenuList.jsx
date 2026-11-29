@@ -5,7 +5,7 @@ import { SearchBar } from "./SearchBar";
 import { getLocalizedMenuField } from "../utils/menuLocalization";
 
 export const MenuList = () => {
-  const { menuItems, categories, language, t } = useApp();
+  const { menuItems, categories, language, menuLoading, menuError, fetchMenu, t } = useApp();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
@@ -44,7 +44,16 @@ export const MenuList = () => {
         ))}
       </div>
 
-      {filteredItems.length === 0 ? (
+      {menuLoading ? (
+        <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
+          <p>{t.loading}</p>
+        </div>
+      ) : menuError ? (
+        <div style={{ textAlign: "center", padding: "40px", color: "var(--danger)" }}>
+          <p>{menuError}</p>
+          <button className="btn" style={{ marginTop: "12px" }} onClick={fetchMenu}>{t.retry}</button>
+        </div>
+      ) : filteredItems.length === 0 ? (
         <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
           <p>{t.noMenuItemsFound}</p>
         </div>
