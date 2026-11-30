@@ -17,18 +17,16 @@ import { colors, radii, shadow } from "../theme";
 let nextId = 0;
 const uid = () => `m${nextId++}`;
 
-const QUICK_REPLIES = ["Rekomendasi populer", "Makan murah", "Minuman segar", "Dessert manis"];
-
 export function AiScreen() {
-  const { addToCart } = useApp();
+  const { addToCart, t } = useApp();
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState(() => [
     {
       id: uid(),
       role: "bot",
-      text: "Halo! 👋 Aku asisten KulinerKita. Tanya apa saja — misal \"makan murah\", \"minuman segar\", atau \"dibawah 50 ribu\".",
-      suggestions: QUICK_REPLIES,
+      text: t.aiGreeting,
+      suggestions: t.aiQuickReplies,
     },
   ]);
   const scrollRef = useRef(null);
@@ -55,7 +53,7 @@ export function AiScreen() {
     } catch {
       setMessages((m) => [
         ...m,
-        { id: uid(), role: "bot", text: "Ups, aku gagal menghubungi asisten. Coba lagi ya. 🙏" },
+        { id: uid(), role: "bot", text: t.aiError },
       ]);
     } finally {
       setLoading(false);
@@ -93,7 +91,7 @@ export function AiScreen() {
                     style={styles.recAdd}
                     onPress={() => addToCart({ ...item, available: true }, 1, "")}
                   >
-                    <Text style={styles.recAddText}>+ Add</Text>
+                    <Text style={styles.recAddText}>{t.aiAdd}</Text>
                   </Pressable>
                 </View>
               ))}
@@ -117,7 +115,7 @@ export function AiScreen() {
       <View style={styles.inputBar}>
         <TextInput
           style={styles.input}
-          placeholder="Tanya rekomendasi menu..."
+          placeholder={t.aiPlaceholder}
           placeholderTextColor={colors.textMuted}
           value={input}
           onChangeText={setInput}
@@ -129,7 +127,7 @@ export function AiScreen() {
           onPress={() => send()}
           disabled={!input.trim() || loading}
         >
-          <Text style={styles.sendText}>Kirim</Text>
+          <Text style={styles.sendText}>{t.aiSend}</Text>
         </Pressable>
       </View>
     </KeyboardAvoidingView>

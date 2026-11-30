@@ -12,14 +12,14 @@ import { AdminScreen } from "./src/screens/AdminScreen";
 import { colors } from "./src/theme";
 
 const TABS = [
-  { id: "menu", label: "Menu", icon: "🍽" },
-  { id: "ai", label: "AI", icon: "✨" },
-  { id: "cart", label: "Cart", icon: "🛒" },
-  { id: "orders", label: "Orders", icon: "📦" },
+  { id: "menu", labelKey: "tabMenu", icon: "🍽" },
+  { id: "ai", labelKey: "tabAi", icon: "✨" },
+  { id: "cart", labelKey: "tabCart", icon: "🛒" },
+  { id: "orders", labelKey: "tabOrders", icon: "📦" },
 ];
 
 function AppShell() {
-  const { cartCount } = useApp();
+  const { cartCount, t, language, setLanguage } = useApp();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState("menu");
   const [checkout, setCheckout] = useState(false);
@@ -53,9 +53,27 @@ function AppShell() {
             <Text style={styles.headerTitleA}>Kuliner</Text>
             <Text style={styles.headerTitleB}>Kita</Text>
           </Text>
-          <Pressable style={styles.adminBtn} onPress={() => setAdminOpen(true)}>
-            <Text style={styles.adminBtnText}>🛡️ Admin</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <View style={styles.langSwitch}>
+              {["en", "id"].map((lng) => {
+                const active = language === lng;
+                return (
+                  <Pressable
+                    key={lng}
+                    style={[styles.langOpt, active && styles.langOptActive]}
+                    onPress={() => setLanguage(lng)}
+                  >
+                    <Text style={[styles.langText, active && styles.langTextActive]}>
+                      {lng.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Pressable style={styles.adminBtn} onPress={() => setAdminOpen(true)}>
+              <Text style={styles.adminBtnText}>🛡️ {t.admin}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -79,7 +97,7 @@ function AppShell() {
                   </View>
                 )}
               </View>
-              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{t.label}</Text>
+              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{t[t.labelKey]}</Text>
             </Pressable>
           );
         })}
@@ -115,6 +133,19 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
   headerTitleA: { color: colors.accent },
   headerTitleB: { color: colors.accentDark },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  langSwitch: {
+    flexDirection: "row",
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 999,
+    padding: 2,
+  },
+  langOpt: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  langOptActive: { backgroundColor: colors.accent },
+  langText: { fontSize: 11, fontWeight: "800", color: colors.textMuted },
+  langTextActive: { color: "#fff" },
   adminBtn: {
     paddingHorizontal: 12,
     paddingVertical: 7,

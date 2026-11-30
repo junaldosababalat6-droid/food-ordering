@@ -18,14 +18,15 @@ import {
   setMenuAvailability,
   updateOrderStatus,
 } from "../api";
-import { formatIDR } from "../AppContext";
+import { formatIDR, useApp } from "../AppContext";
+import { dishName } from "../i18n";
 import { colors, radii, shadow } from "../theme";
 
 const STATUSES = [
-  { id: "pending", label: "Pending", bg: "#fef3c7", fg: "#b45309" },
-  { id: "in-progress", label: "Proses", bg: "#dbeafe", fg: "#1d4ed8" },
-  { id: "completed", label: "Selesai", bg: "#dcfce7", fg: "#15803d" },
-  { id: "cancelled", label: "Batal", bg: "#fee2e2", fg: "#b91c1c" },
+  { id: "pending", labelKey: "statusPending", bg: "#fef3c7", fg: "#b45309" },
+  { id: "in-progress", labelKey: "statusInProgress", bg: "#dbeafe", fg: "#1d4ed8" },
+  { id: "completed", labelKey: "statusCompleted", bg: "#dcfce7", fg: "#15803d" },
+  { id: "cancelled", labelKey: "statusCancelled", bg: "#fee2e2", fg: "#b91c1c" },
 ];
 
 function statusMeta(status) {
@@ -33,6 +34,7 @@ function statusMeta(status) {
 }
 
 export function AdminScreen({ onClose }) {
+  const { t, language } = useApp();
   const [booting, setBooting] = useState(true);
   const [adminExists, setAdminExists] = useState(null);
   const [username, setUsername] = useState("");
@@ -54,12 +56,12 @@ export function AdminScreen({ onClose }) {
     let active = true;
     adminBootstrapStatus()
       .then((data) => active && setAdminExists(Boolean(data.adminExists)))
-      .catch((e) => active && setError(e.message || "Tidak bisa cek status admin."))
+      .catch((e) => active && setError(e.message || t.adminCheckError))
       .finally(() => active && setBooting(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   const loadData = useCallback(async () => {
     setLoadingData(true);
@@ -69,15 +71,15 @@ export function AdminScreen({ onClose }) {
       setOrders(o);
       setMenuItems(m);
     } catch (e) {
-      setDataError(e.message || "Gagal memuat data.");
+      setDataError(e.message || t.dataLoadError);
     } finally {
       setLoadingData(false);
     }
-  }, []);
+  }, [t]);
 
   const handleAuth = async () => {
     if (!username.trim() || !password) {
-      setError("Isi username dan password.");
+      setError(t.fillCredentials);
       return;
     }
     setAuthing(true);
@@ -85,7 +87,7 @@ export function AdminScreen({ onClose }) {
     try {
       if (adminExists === false) {
         if (password.length < 8) {
-          setError("Password admin minimal 8 karakter.");
+          setError(t.passwordRule);
           setAuthing(false);
           return;
         }
@@ -98,7 +100,7 @@ export function AdminScreen({ onClose }) {
       setPassword("");
       await loadData();
     } catch (e) {
-      setError(e.message || "Login gagal.");
+      setError(e.message || t.loginFailed);
     } finally {
       setAuthing(false);
     }
@@ -110,7 +112,7 @@ export function AdminScreen({ onClose }) {
       const updated = await updateOrderStatus(code, status, token);
       setOrders((prev) => prev.map((o) => (o.id === code ? updated : o)));
     } catch (e) {
-      Alert.alert("Gagal", e.message || "Tidak bisa update status.");
+      Alert.alert(t.failed, e.message || t.statusUpdateFailed);
     } finally {
       setBusy(null);
     }
@@ -122,7 +124,7 @@ export function AdminScreen({ onClose }) {
       const updated = await setMenuAvailability(item.id, !item.available, token);
       setMenuItems((prev) => prev.map((m) => (m.id === item.id ? updated : m)));
     } catch (e) {
-      Alert.alert("Gagal", e.message || "Tidak bisa mengubah menu.");
+      Alert.alert(t.failed, e.message || t.menuUpdateFailed);
     } finally {
       setBusy(null);
     }
@@ -139,7 +141,7 @@ export function AdminScreen({ onClose }) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.accent} />
-        <Text style={styles.muted}>Memeriksa sesi admin…</Text>
+        <Text style={styles.muted}>{t.adminChecking}</Text>
       </View>
     );
   }
@@ -150,14 +152,10 @@ export function AdminScreen({ onClose }) {
       <ScrollView contentContainerStyle={styles.authWrap} keyboardShouldPersistTaps="handled">
         <View style={styles.authCard}>
           <Text style={styles.authIcon}>🛡️</Text>
-          <Text style={styles.authTitle}>{isRegister ? "Buat Admin Pertama" : "Login Admin"}</Text>
-          <Text style={styles.authSub}>
-            {isRegister
-              ? "Belum ada admin. Buat akun admin untuk mengelola pesanan & menu."
-              : "Masuk untuk mengelola pesanan dan menu restoran."}
-          </Text>
+          <Text style={styles.authTitle}>{isRegister ? t.adminRegisterTitle : t.adminLoginTitle}</Text>
+          <Text style={styles.authSub}>{isRegister ? t.adminRegisterSub : t.adminLoginSub}</Text>
 
-          <Text style={styles.label}>Username</Text>
+          <Text style={styles.label}>{t.username}</Text>
           <TextInput
             style={styles.input}
             autoCapitalize="none"
@@ -168,11 +166,11 @@ export function AdminScreen({ onClose }) {
             onChangeText={setUsername}
           />
 
-          <Text style={styles.label}>Password</Text>
+          <Text style={styles.label}>{t.password}</Text>
           <TextInput
             style={styles.input}
             secureTextEntry
-            placeholder={isRegister ? "minimal 8 karakter" : "••••••••"}
+            placeholder={isRegister ? t.passwordMin : "••••••••"}
             placeholderTextColor={colors.textMuted}
             value={password}
             onChangeText={setPassword}
@@ -188,12 +186,12 @@ export function AdminScreen({ onClose }) {
             disabled={authing}
           >
             <Text style={styles.primaryBtnText}>
-              {authing ? "Memproses…" : isRegister ? "Buat & Masuk" : "Masuk"}
+              {authing ? t.processing : isRegister ? t.createEnter : t.signIn}
             </Text>
           </Pressable>
 
           <Pressable style={styles.linkBtn} onPress={onClose}>
-            <Text style={styles.linkText}>Kembali ke toko</Text>
+            <Text style={styles.linkText}>{t.backToStore}</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -204,30 +202,32 @@ export function AdminScreen({ onClose }) {
     <View style={styles.container}>
       <View style={styles.topBar}>
         <View>
-          <Text style={styles.topTitle}>Admin</Text>
+          <Text style={styles.topTitle}>{t.admin}</Text>
           <Text style={styles.muted}>{adminName}</Text>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Pressable style={styles.ghostBtn} onPress={logout}>
-            <Text style={styles.ghostText}>Keluar</Text>
+            <Text style={styles.ghostText}>{t.signOut}</Text>
           </Pressable>
           <Pressable style={styles.ghostBtn} onPress={onClose}>
-            <Text style={styles.ghostText}>Tutup</Text>
+            <Text style={styles.ghostText}>{t.close}</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.tabs}>
         {[
-          { id: "orders", label: "Pesanan" },
-          { id: "menu", label: "Menu" },
-        ].map((t) => (
+          { id: "orders", label: t.tabOrdersAdmin },
+          { id: "menu", label: t.tabMenuAdmin },
+        ].map((tabItem) => (
           <Pressable
-            key={t.id}
-            style={[styles.tab, section === t.id && styles.tabActive]}
-            onPress={() => setSection(t.id)}
+            key={tabItem.id}
+            style={[styles.tab, section === tabItem.id && styles.tabActive]}
+            onPress={() => setSection(tabItem.id)}
           >
-            <Text style={[styles.tabText, section === t.id && styles.tabTextActive]}>{t.label}</Text>
+            <Text style={[styles.tabText, section === tabItem.id && styles.tabTextActive]}>
+              {tabItem.label}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -237,7 +237,7 @@ export function AdminScreen({ onClose }) {
         <View style={styles.center}>
           <Text style={styles.error}>{dataError}</Text>
           <Pressable style={styles.ghostBtn} onPress={() => loadData()}>
-            <Text style={styles.ghostText}>Coba lagi</Text>
+            <Text style={styles.ghostText}>{t.retry}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -245,7 +245,7 @@ export function AdminScreen({ onClose }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         {section === "orders" && (
           <>
-            {!loadingData && orders.length === 0 && <Text style={styles.muted}>Belum ada pesanan.</Text>}
+            {!loadingData && orders.length === 0 && <Text style={styles.muted}>{t.noOrders}</Text>}
             {orders.map((o) => {
               const s = statusMeta(o.status);
               return (
@@ -253,15 +253,17 @@ export function AdminScreen({ onClose }) {
                   <View style={styles.cardHead}>
                     <Text style={styles.code}>{o.id}</Text>
                     <View style={[styles.badge, { backgroundColor: s.bg }]}>
-                      <Text style={[styles.badgeText, { color: s.fg }]}>{o.status}</Text>
+                      <Text style={[styles.badgeText, { color: s.fg }]}>
+                        {t[STATUSES.find((st) => st.id === o.status)?.labelKey] || o.status}
+                      </Text>
                     </View>
                   </View>
                   <Text style={styles.meta}>
-                    {o.customerName} · {o.orderType}
-                    {o.tableNumber ? ` · Meja ${o.tableNumber}` : ""}
+                    {o.customerName} · {o.orderType === "dine-in" ? t.orderTypeDineIn : t.orderTypeTakeaway}
+                    {o.tableNumber ? ` · ${t.table} ${o.tableNumber}` : ""}
                   </Text>
                   <Text style={styles.items} numberOfLines={2}>
-                    {o.items.map((i) => `${i.quantity}x ${i.nameEn || i.name}`).join(", ")}
+                    {o.items.map((i) => `${i.quantity}x ${dishName(i, language)}`).join(", ")}
                   </Text>
                   <Text style={styles.total}>{formatIDR(o.grandTotal)}</Text>
                   <View style={styles.statusRow}>
@@ -275,7 +277,7 @@ export function AdminScreen({ onClose }) {
                           style={[styles.statusBtn, { backgroundColor: active ? st.fg : st.bg }]}
                         >
                           <Text style={[styles.statusBtnText, { color: active ? "#fff" : st.fg }]}>
-                            {st.label}
+                            {t[st.labelKey]}
                           </Text>
                         </Pressable>
                       );
@@ -289,11 +291,11 @@ export function AdminScreen({ onClose }) {
 
         {section === "menu" && (
           <>
-            {!loadingData && menuItems.length === 0 && <Text style={styles.muted}>Belum ada menu.</Text>}
+            {!loadingData && menuItems.length === 0 && <Text style={styles.muted}>{t.noMenu}</Text>}
             {menuItems.map((m) => (
               <View key={m.id} style={styles.menuRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.menuName}>{m.nameEn || m.name}</Text>
+                  <Text style={styles.menuName}>{dishName(m, language)}</Text>
                   <Text style={styles.muted}>{formatIDR(m.price)}</Text>
                 </View>
                 <Pressable
@@ -305,7 +307,7 @@ export function AdminScreen({ onClose }) {
                   ]}
                 >
                   <Text style={[styles.availText, { color: m.available ? "#15803d" : "#b91c1c" }]}>
-                    {m.available ? "Tersedia" : "Habis"}
+                    {m.available ? t.available : t.unavailable}
                   </Text>
                 </Pressable>
               </View>

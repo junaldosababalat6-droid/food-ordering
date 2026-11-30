@@ -1,17 +1,19 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useApp } from "../AppContext";
 
 export function PromoBanner() {
+  const { t } = useApp();
   return (
     <View style={styles.banner}>
       <View style={styles.circleTop} />
       <View style={styles.circleBottom} />
       <View style={styles.content}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>PROMO</Text>
+          <Text style={styles.badgeText}>{t.promoBadge}</Text>
         </View>
-        <Text style={styles.title}>Diskon 20%</Text>
-        <Text style={styles.subtitle}>untuk semua menu favoritmu hari ini</Text>
+        <Text style={styles.title}>{t.promoTitle}</Text>
+        <Text style={styles.subtitle}>{t.promoSubtitle}</Text>
       </View>
       <Text style={styles.emoji}>🍔</Text>
     </View>

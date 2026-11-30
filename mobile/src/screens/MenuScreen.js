@@ -15,13 +15,15 @@ import { PromoBanner } from "../components/PromoBanner";
 import { colors, radii } from "../theme";
 
 export function MenuScreen() {
-  const { menu, menuLoading, menuError, reloadMenu } = useApp();
+  const { menu, menuLoading, menuError, reloadMenu, t } = useApp();
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
 
   const filtered = menu.filter((item) => {
-    const name = (item.nameEn || item.name).toLowerCase();
-    const matchesSearch = name.includes(search.toLowerCase());
+    const q = search.trim().toLowerCase();
+    const nameEn = (item.nameEn || item.name || "").toLowerCase();
+    const nameId = (item.nameId || item.name || "").toLowerCase();
+    const matchesSearch = !q || nameEn.includes(q) || nameId.includes(q);
     const matchesCategory = category === "all" || item.category === category;
     return matchesSearch && matchesCategory;
   });
@@ -30,7 +32,7 @@ export function MenuScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.accent} />
-        <Text style={styles.muted}>Loading menu...</Text>
+        <Text style={styles.muted}>{t.menuLoading}</Text>
       </View>
     );
   }
@@ -38,10 +40,10 @@ export function MenuScreen() {
   if (menuError) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorTitle}>Could not load the menu</Text>
-        <Text style={styles.muted}>{menuError}</Text>
+        <Text style={styles.errorTitle}>{t.menuErrorTitle}</Text>
+        <Text style={styles.muted}>{t.menuErrorBody}</Text>
         <Pressable style={styles.primaryBtn} onPress={reloadMenu}>
-          <Text style={styles.primaryBtnText}>Retry</Text>
+          <Text style={styles.primaryBtnText}>{t.retry}</Text>
         </Pressable>
       </View>
     );
@@ -54,7 +56,7 @@ export function MenuScreen() {
 
         <TextInput
           style={styles.search}
-          placeholder="Search food & drinks..."
+          placeholder={t.menuSearch}
           placeholderTextColor={colors.textMuted}
           value={search}
           onChangeText={setSearch}
@@ -66,9 +68,9 @@ export function MenuScreen() {
           style={styles.chips}
           contentContainerStyle={styles.chipsContent}
         >
-          <Chip label="All" active={category === "all"} onPress={() => setCategory("all")} />
+          <Chip label={t.menuAll} active={category === "all"} onPress={() => setCategory("all")} />
           {CATEGORIES.map((c) => (
-            <Chip key={c.id} label={c.label} active={category === c.id} onPress={() => setCategory(c.id)} />
+            <Chip key={c.id} label={t[c.labelKey]} active={category === c.id} onPress={() => setCategory(c.id)} />
           ))}
         </ScrollView>
       </View>
@@ -84,7 +86,7 @@ export function MenuScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyIcon}>🍽</Text>
-            <Text style={styles.emptyText}>No menu items found.</Text>
+            <Text style={styles.emptyText}>{t.menuEmpty}</Text>
           </View>
         }
       />

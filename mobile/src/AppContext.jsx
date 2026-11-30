@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { fetchMenu, fetchOrders, placeOrder } from "./api";
+import { getT } from "./i18n";
 
 const AppContext = createContext();
 
@@ -15,13 +16,14 @@ export function formatIDR(value) {
 }
 
 export const CATEGORIES = [
-  { id: "main-dishes", label: "Main Dishes" },
-  { id: "drinks", label: "Drinks" },
-  { id: "snacks", label: "Snacks" },
-  { id: "desserts", label: "Desserts" },
+  { id: "main-dishes", labelKey: "catMainDishes" },
+  { id: "drinks", labelKey: "catDrinks" },
+  { id: "snacks", labelKey: "catSnacks" },
+  { id: "desserts", labelKey: "catDesserts" },
 ];
 
 export function AppProvider({ children }) {
+  const [language, setLanguage] = useState("id");
   const [menu, setMenu] = useState([]);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState("");
@@ -107,9 +109,16 @@ export function AppProvider({ children }) {
   const serviceFee = Math.round(subtotal * SERVICE_RATE);
   const grandTotal = subtotal + tax + serviceFee;
 
+  const t = useMemo(() => getT(language), [language]);
+  const toggleLanguage = () => setLanguage((prev) => (prev === "id" ? "en" : "id"));
+
   return (
     <AppContext.Provider
       value={{
+        language,
+        setLanguage,
+        toggleLanguage,
+        t,
         menu,
         menuLoading,
         menuError,

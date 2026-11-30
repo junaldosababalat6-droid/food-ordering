@@ -1,31 +1,32 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { formatIDR, useApp } from "../AppContext";
+import { dishName } from "../i18n";
 import { colors, radii, shadow } from "../theme";
 
 export function CartScreen({ onCheckout }) {
-  const { cart, updateQuantity, removeFromCart, subtotal, tax, serviceFee, grandTotal } = useApp();
+  const { cart, updateQuantity, removeFromCart, subtotal, tax, serviceFee, grandTotal, t, language } = useApp();
 
   if (cart.length === 0) {
     return (
       <View style={styles.center}>
         <Text style={styles.emptyIcon}>🛒</Text>
-        <Text style={styles.empty}>Your cart is empty</Text>
-        <Text style={styles.muted}>Go to the Menu tab to add items.</Text>
+        <Text style={styles.empty}>{t.cartEmpty}</Text>
+        <Text style={styles.muted}>{t.cartEmptyHint}</Text>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Cart</Text>
+      <Text style={styles.title}>{t.cartTitle}</Text>
 
       <ScrollView contentContainerStyle={{ paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
         {cart.map((item, index) => (
           <View key={`${item.id}-${index}`} style={styles.card}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{item.nameEn || item.name}</Text>
-              {item.notes ? <Text style={styles.notes}>Note: {item.notes}</Text> : null}
+              <Text style={styles.name}>{dishName(item, language)}</Text>
+              {item.notes ? <Text style={styles.notes}>{t.cartNote}: {item.notes}</Text> : null}
               <Text style={styles.price}>{formatIDR(item.price * item.quantity)}</Text>
             </View>
             <View style={styles.controls}>
@@ -39,7 +40,7 @@ export function CartScreen({ onCheckout }) {
                 </Pressable>
               </View>
               <Pressable style={styles.removeBtn} onPress={() => removeFromCart(index)}>
-                <Text style={styles.removeText}>Remove</Text>
+                <Text style={styles.removeText}>{t.remove}</Text>
               </Pressable>
             </View>
           </View>
@@ -47,13 +48,13 @@ export function CartScreen({ onCheckout }) {
       </ScrollView>
 
       <View style={styles.summary}>
-        <Row label="Subtotal" value={formatIDR(subtotal)} />
-        <Row label="Tax (10%)" value={formatIDR(tax)} />
-        <Row label="Service (5%)" value={formatIDR(serviceFee)} />
+        <Row label={t.subtotal} value={formatIDR(subtotal)} />
+        <Row label={t.tax} value={formatIDR(tax)} />
+        <Row label={t.service} value={formatIDR(serviceFee)} />
         <View style={styles.divider} />
-        <Row label="Total" value={formatIDR(grandTotal)} bold />
+        <Row label={t.total} value={formatIDR(grandTotal)} bold />
         <Pressable style={styles.checkoutBtn} onPress={onCheckout}>
-          <Text style={styles.checkoutText}>Proceed to Checkout</Text>
+          <Text style={styles.checkoutText}>{t.proceedCheckout}</Text>
         </Pressable>
       </View>
     </View>

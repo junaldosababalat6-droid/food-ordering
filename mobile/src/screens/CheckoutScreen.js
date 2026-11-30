@@ -13,13 +13,13 @@ import { formatIDR, useApp } from "../AppContext";
 import { colors, radii, shadow } from "../theme";
 
 const PAYMENTS = [
-  { id: "qris", label: "QRIS" },
-  { id: "cash", label: "Cash" },
-  { id: "transfer", label: "Bank Transfer" },
+  { id: "qris", labelKey: null },
+  { id: "cash", labelKey: "paymentCash" },
+  { id: "transfer", labelKey: "paymentTransfer" },
 ];
 
 export function CheckoutScreen({ onBack, onDone }) {
-  const { cart, subtotal, tax, serviceFee, grandTotal, submitOrder } = useApp();
+  const { cart, subtotal, tax, serviceFee, grandTotal, submitOrder, t } = useApp();
   const [name, setName] = useState("");
   const [table, setTable] = useState("1");
   const [orderType, setOrderType] = useState("dine-in");
@@ -30,11 +30,11 @@ export function CheckoutScreen({ onBack, onDone }) {
 
   const submit = async () => {
     if (!name.trim()) {
-      Alert.alert("Data belum lengkap", "Silakan isi nama Anda terlebih dahulu.", [{ text: "OK" }]);
+      Alert.alert(t.incompleteTitle, t.nameRequired, [{ text: "OK" }]);
       return;
     }
     if (orderType === "dine-in" && !table.trim()) {
-      Alert.alert("Data belum lengkap", "Silakan isi nomor meja Anda.", [{ text: "OK" }]);
+      Alert.alert(t.incompleteTitle, t.tableRequired, [{ text: "OK" }]);
       return;
     }
     setSubmitting(true);
@@ -48,7 +48,7 @@ export function CheckoutScreen({ onBack, onDone }) {
       });
       setPlaced(order);
     } catch (e) {
-      setError(e.message || "Could not place the order.");
+      setError(e.message || t.orderFailed);
     } finally {
       setSubmitting(false);
     }
@@ -60,11 +60,11 @@ export function CheckoutScreen({ onBack, onDone }) {
         <View style={styles.successCircle}>
           <Text style={styles.successCheck}>✓</Text>
         </View>
-        <Text style={styles.successTitle}>Order Confirmed!</Text>
+        <Text style={styles.successTitle}>{t.orderConfirmed}</Text>
         <Text style={styles.successCode}>{placed.id}</Text>
-        <Text style={styles.muted}>Your order is being prepared.</Text>
+        <Text style={styles.muted}>{t.orderPreparing}</Text>
         <View style={styles.successTotalCard}>
-          <Text style={styles.successTotalLabel}>Total Paid</Text>
+          <Text style={styles.successTotalLabel}>{t.totalPaid}</Text>
           <Text style={styles.successTotal}>{formatIDR(placed.grandTotal)}</Text>
         </View>
         <Pressable
@@ -75,7 +75,7 @@ export function CheckoutScreen({ onBack, onDone }) {
             onDone();
           }}
         >
-          <Text style={styles.primaryBtnText}>View Orders</Text>
+          <Text style={styles.primaryBtnText}>{t.viewOrders}</Text>
         </Pressable>
       </View>
     );
@@ -84,21 +84,21 @@ export function CheckoutScreen({ onBack, onDone }) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Pressable onPress={onBack} style={{ marginBottom: 12 }}>
-        <Text style={styles.back}>← Back to Cart</Text>
+        <Text style={styles.back}>{t.backToCart}</Text>
       </Pressable>
 
-      <Text style={styles.title}>Checkout</Text>
+      <Text style={styles.title}>{t.checkoutTitle}</Text>
 
-      <Text style={styles.label}>Customer name</Text>
+      <Text style={styles.label}>{t.customerName}</Text>
       <TextInput
         style={styles.input}
         value={name}
         onChangeText={setName}
-        placeholder="Enter your name"
+        placeholder={t.namePlaceholder}
         placeholderTextColor={colors.textMuted}
       />
 
-      <Text style={styles.label}>Service type</Text>
+      <Text style={styles.label}>{t.serviceType}</Text>
       <View style={styles.typeRow}>
         {["dine-in", "takeaway"].map((type) => (
           <Pressable
@@ -107,7 +107,7 @@ export function CheckoutScreen({ onBack, onDone }) {
             onPress={() => setOrderType(type)}
           >
             <Text style={[styles.typeText, orderType === type && styles.typeTextActive]}>
-              {type === "dine-in" ? "Dine In" : "Takeaway"}
+              {type === "dine-in" ? t.dineIn : t.takeaway}
             </Text>
           </Pressable>
         ))}
@@ -115,7 +115,7 @@ export function CheckoutScreen({ onBack, onDone }) {
 
       {orderType === "dine-in" && (
         <>
-          <Text style={styles.label}>Table number</Text>
+          <Text style={styles.label}>{t.tableNumber}</Text>
           <TextInput
             style={styles.input}
             value={table}
@@ -126,7 +126,7 @@ export function CheckoutScreen({ onBack, onDone }) {
         </>
       )}
 
-      <Text style={styles.label}>Payment method</Text>
+      <Text style={styles.label}>{t.paymentMethod}</Text>
       <View style={styles.typeRow}>
         {PAYMENTS.map((p) => (
           <Pressable
@@ -134,24 +134,26 @@ export function CheckoutScreen({ onBack, onDone }) {
             style={[styles.payBtn, payment === p.id && styles.typeBtnActive]}
             onPress={() => setPayment(p.id)}
           >
-            <Text style={[styles.payText, payment === p.id && styles.typeTextActive]}>{p.label}</Text>
+            <Text style={[styles.payText, payment === p.id && styles.typeTextActive]}>
+              {p.labelKey ? t[p.labelKey] : "QRIS"}
+            </Text>
           </Pressable>
         ))}
       </View>
 
       <View style={styles.summary}>
-        <Text style={styles.summaryTitle}>Items ({cart.length})</Text>
-        <Row label="Subtotal" value={formatIDR(subtotal)} />
-        <Row label="Tax (10%)" value={formatIDR(tax)} />
-        <Row label="Service (5%)" value={formatIDR(serviceFee)} />
+        <Text style={styles.summaryTitle}>{t.items} ({cart.length})</Text>
+        <Row label={t.subtotal} value={formatIDR(subtotal)} />
+        <Row label={t.tax} value={formatIDR(tax)} />
+        <Row label={t.service} value={formatIDR(serviceFee)} />
         <View style={styles.divider} />
-        <Row label="Total" value={formatIDR(grandTotal)} bold />
+        <Row label={t.total} value={formatIDR(grandTotal)} bold />
       </View>
 
       {error && <Text style={styles.error}>{error}</Text>}
 
       <Pressable style={styles.primaryBtn} onPress={submit} disabled={submitting}>
-        {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>Place Order</Text>}
+        {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>{t.placeOrder}</Text>}
       </Pressable>
     </ScrollView>
   );

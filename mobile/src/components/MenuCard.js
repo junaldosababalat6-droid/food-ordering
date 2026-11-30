@@ -9,10 +9,11 @@ import {
   View,
 } from "react-native";
 import { formatIDR, useApp } from "../AppContext";
+import { dishDesc, dishName } from "../i18n";
 import { colors, radii, shadow } from "../theme";
 
 export function MenuCard({ item, compact = false }) {
-  const { addToCart } = useApp();
+  const { addToCart, t, language } = useApp();
   const [visible, setVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
@@ -41,18 +42,18 @@ export function MenuCard({ item, compact = false }) {
           style={compact ? styles.imageCompact : styles.image}
         />
         <View style={compact ? styles.infoCompact : styles.info}>
-          <Text style={styles.name} numberOfLines={2}>{item.nameEn || item.name}</Text>
+          <Text style={styles.name} numberOfLines={2}>{dishName(item, language)}</Text>
           <Text style={styles.price}>{formatIDR(item.price)}</Text>
           {item.available ? (
             <Pressable
               style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
               onPress={open}
             >
-              <Text style={styles.addBtnText}>Add to Cart</Text>
+              <Text style={styles.addBtnText}>{t.addToCart}</Text>
             </Pressable>
           ) : (
             <View style={styles.soldOutPill}>
-              <Text style={styles.soldOutText}>Sold out</Text>
+              <Text style={styles.soldOutText}>{t.soldOut}</Text>
             </View>
           )}
         </View>
@@ -62,20 +63,20 @@ export function MenuCard({ item, compact = false }) {
         <Pressable style={styles.backdrop} onPress={() => setVisible(false)}>
           <Pressable style={styles.modal} onPress={() => {}}>
             <Image source={{ uri: item.image }} style={styles.modalImage} />
-            <Text style={styles.modalName}>{item.nameEn || item.name}</Text>
+            <Text style={styles.modalName}>{dishName(item, language)}</Text>
             <Text style={styles.modalPrice}>{formatIDR(item.price)}</Text>
-            <Text style={styles.modalDesc}>{item.descriptionEn || item.description}</Text>
+            <Text style={styles.modalDesc}>{dishDesc(item, language)}</Text>
 
-            <Text style={styles.label}>Special notes</Text>
+            <Text style={styles.label}>{t.specialNotes}</Text>
             <TextInput
               style={styles.input}
-              placeholder="e.g. no ice, extra spicy"
+              placeholder={t.notesPlaceholder}
               placeholderTextColor={colors.textMuted}
               value={notes}
               onChangeText={setNotes}
             />
 
-            <Text style={styles.label}>Quantity</Text>
+            <Text style={styles.label}>{t.quantity}</Text>
             <View style={styles.qtyRow}>
               <Pressable style={styles.qtyBtn} onPress={() => setQuantity((q) => Math.max(1, q - 1))}>
                 <Text style={styles.qtyBtnText}>−</Text>
@@ -87,7 +88,7 @@ export function MenuCard({ item, compact = false }) {
             </View>
 
             <Pressable style={styles.modalAdd} onPress={add}>
-              <Text style={styles.addBtnText}>Add to Cart · {formatIDR(item.price * quantity)}</Text>
+              <Text style={styles.addBtnText}>{t.addToCart} · {formatIDR(item.price * quantity)}</Text>
             </Pressable>
           </Pressable>
         </Pressable>

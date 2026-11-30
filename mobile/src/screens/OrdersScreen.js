@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { formatIDR, useApp } from "../AppContext";
+import { dishName } from "../i18n";
 import { colors, radii, shadow } from "../theme";
 
 const statusStyle = {
@@ -18,8 +19,15 @@ const statusStyle = {
   cancelled: { bg: "#fee2e2", fg: "#b91c1c" },
 };
 
+const STATUS_LABELS = {
+  pending: "statusPending",
+  "in-progress": "statusInProgress",
+  completed: "statusCompleted",
+  cancelled: "statusCancelled",
+};
+
 export function OrdersScreen() {
-  const { orders, ordersLoading, reloadOrders } = useApp();
+  const { orders, ordersLoading, reloadOrders, t, language } = useApp();
   const [search, setSearch] = useState("");
 
   const filtered = orders.filter((o) => {
@@ -30,18 +38,18 @@ export function OrdersScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Orders</Text>
+      <Text style={styles.title}>{t.ordersTitle}</Text>
 
       <View style={styles.searchRow}>
         <TextInput
           style={styles.search}
-          placeholder="Search by order number or name..."
+          placeholder={t.ordersSearch}
           placeholderTextColor={colors.textMuted}
           value={search}
           onChangeText={setSearch}
         />
         <Pressable style={styles.refresh} onPress={reloadOrders}>
-          <Text style={styles.refreshText}>{ordersLoading ? "…" : "Refresh"}</Text>
+          <Text style={styles.refreshText}>{ordersLoading ? "…" : t.refresh}</Text>
         </Pressable>
       </View>
 
@@ -54,7 +62,7 @@ export function OrdersScreen() {
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyIcon}>📦</Text>
-            <Text style={styles.emptyText}>No orders found.</Text>
+            <Text style={styles.emptyText}>{t.ordersEmpty}</Text>
           </View>
         }
         renderItem={({ item }) => {
@@ -64,14 +72,17 @@ export function OrdersScreen() {
               <View style={styles.header}>
                 <Text style={styles.code}>{item.id}</Text>
                 <View style={[styles.statusBadge, { backgroundColor: s.bg }]}>
-                  <Text style={[styles.statusText, { color: s.fg }]}>{item.status}</Text>
+                  <Text style={[styles.statusText, { color: s.fg }]}>
+                    {t[STATUS_LABELS[item.status]] || item.status}
+                  </Text>
                 </View>
               </View>
               <Text style={styles.meta}>
-                {item.customerName} · {item.orderType} {item.tableNumber ? `· Table ${item.tableNumber}` : ""}
+                {item.customerName} · {item.orderType === "dine-in" ? t.orderTypeDineIn : t.orderTypeTakeaway}
+                {item.tableNumber ? ` · ${t.table} ${item.tableNumber}` : ""}
               </Text>
               <Text style={styles.items} numberOfLines={2}>
-                {item.items.map((i) => `${i.quantity}x ${i.nameEn || i.name}`).join(", ")}
+                {item.items.map((i) => `${i.quantity}x ${dishName(i, language)}`).join(", ")}
               </Text>
               <Text style={styles.total}>{formatIDR(item.grandTotal)}</Text>
             </View>
