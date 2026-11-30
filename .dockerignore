@@ -1,0 +1,12 @@
+**/node_modules
+**/food-ordering.db
+**/*.db
+**/*.log
+.git
+.gitignore
+mobile
+src
+public
+dist
+docs
+notes-api
