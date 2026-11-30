@@ -45,4 +45,53 @@ export async function askAiChat(message) {
   }));
 }
 
+// --- Admin ----------------------------------------------------------------
+
+export async function adminBootstrapStatus() {
+  return readJson(await fetch(`${API_URL}/api/admin/bootstrap-status`));
+}
+
+export async function adminRegister(username, password) {
+  return readJson(await fetch(`${API_URL}/api/admin/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  }));
+}
+
+export async function adminLogin(username, password) {
+  return readJson(await fetch(`${API_URL}/api/admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  }));
+}
+
+function adminHeaders(token) {
+  return { "Content-Type": "application/json", Authorization: `Bearer ${token}` };
+}
+
+export async function updateOrderStatus(code, status, token) {
+  return readJson(await fetch(`${API_URL}/api/orders/${encodeURIComponent(code)}/status`, {
+    method: "PATCH",
+    headers: adminHeaders(token),
+    body: JSON.stringify({ status }),
+  }));
+}
+
+export async function deleteOrder(code, token) {
+  return readJson(await fetch(`${API_URL}/api/orders/${encodeURIComponent(code)}`, {
+    method: "DELETE",
+    headers: adminHeaders(token),
+  }));
+}
+
+export async function setMenuAvailability(id, available, token) {
+  return readJson(await fetch(`${API_URL}/api/menu/${id}`, {
+    method: "PATCH",
+    headers: adminHeaders(token),
+    body: JSON.stringify({ available }),
+  }));
+}
+
 export { API_URL };

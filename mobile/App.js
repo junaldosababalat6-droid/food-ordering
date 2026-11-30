@@ -8,6 +8,7 @@ import { AiScreen } from "./src/screens/AiScreen";
 import { CartScreen } from "./src/screens/CartScreen";
 import { CheckoutScreen } from "./src/screens/CheckoutScreen";
 import { OrdersScreen } from "./src/screens/OrdersScreen";
+import { AdminScreen } from "./src/screens/AdminScreen";
 import { colors } from "./src/theme";
 
 const TABS = [
@@ -22,12 +23,22 @@ function AppShell() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState("menu");
   const [checkout, setCheckout] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
 
   if (checkout) {
     return (
       <View style={[styles.safe, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
         <CheckoutScreen onBack={() => setCheckout(false)} onDone={() => { setCheckout(false); setTab("orders"); }} />
+      </View>
+    );
+  }
+
+  if (adminOpen) {
+    return (
+      <View style={[styles.safe, { paddingTop: insets.top }]}>
+        <StatusBar style="dark" />
+        <AdminScreen onClose={() => setAdminOpen(false)} />
       </View>
     );
   }
@@ -42,6 +53,9 @@ function AppShell() {
             <Text style={styles.headerTitleA}>Kuliner</Text>
             <Text style={styles.headerTitleB}>Kita</Text>
           </Text>
+          <Pressable style={styles.adminBtn} onPress={() => setAdminOpen(true)}>
+            <Text style={styles.adminBtnText}>🛡️ Admin</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -101,6 +115,13 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
   headerTitleA: { color: colors.accent },
   headerTitleB: { color: colors.accentDark },
+  adminBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: colors.accentSoft,
+  },
+  adminBtnText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
   body: { flex: 1 },
   tabBar: {
     flexDirection: "row",
