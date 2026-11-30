@@ -138,6 +138,9 @@ export const translations = {
     aiBudget: "Budget (Rp, optional)",
     aiThinking: "AI is thinking...",
     askAi: "Ask AI",
+    discountPromo: "PROMO",
+    discountTitle: "Get 20% OFF",
+    discountSubtitle: "on all your favorites today",
   },
   id: {
     appName: "KulinerKita",
@@ -278,5 +281,8 @@ export const translations = {
     aiBudget: "Anggaran (Rp, opsional)",
     aiThinking: "AI sedang berpikir...",
     askAi: "Tanya AI",
+    discountPromo: "PROMO",
+    discountTitle: "Diskon 20%",
+    discountSubtitle: "untuk semua menu favoritmu hari ini",
   }
 };

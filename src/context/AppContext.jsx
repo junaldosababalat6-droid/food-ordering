@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { initialCategories } from "../data/initialData";
 import { translations } from "../translations/translations";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+import { API_BASE as API_URL } from "../utils/apiBase";
 const ADMIN_TOKEN_KEY = "bite_dash_admin_token";
 
 const AppContext = createContext();

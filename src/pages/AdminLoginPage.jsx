@@ -2,8 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { Shield, Lock, User, Eye, EyeOff } from "lucide-react";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+import { API_BASE as API_URL } from "../utils/apiBase";
 
 export const AdminLoginPage = () => {
   const { loginAdmin, t, adminAuthError } = useApp();

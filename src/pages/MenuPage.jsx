@@ -1,6 +1,7 @@
 import React from "react";
 import { MenuList } from "../components/MenuList";
 import { BannerSlider } from "../components/BannerSlider";
+import { DiscountBanner } from "../components/DiscountBanner";
 import { AiRecommendations } from "../components/AiRecommendations";
 import { useApp } from "../context/AppContext";
 import { Store, Truck } from "lucide-react";
@@ -19,7 +20,9 @@ export const MenuPage = () => {
 
       <BannerSlider />
 
-      <div className="service-type-toggle" style={{ marginBottom: "24px" }}>
+      <DiscountBanner />
+
+      <div className="service-type-toggle" style={{ marginTop: "24px", marginBottom: "24px" }}>
         <button
           className={`service-btn ${orderType === "dine-in" ? "active" : ""}`}
           onClick={() => setOrderType("dine-in")}

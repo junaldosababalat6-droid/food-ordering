@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useApp } from "../context/AppContext";
 import { TrendingUp, Tag, Star } from "lucide-react";
 import { getLocalizedMenuField } from "../utils/menuLocalization";
@@ -17,10 +17,19 @@ export const BannerSlider = () => {
   const { menuItems, language, t } = useApp();
   const [current, setCurrent] = useState(0);
 
-  const featuredItems = menuItems
-    .filter((item) => item.available)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 3);
+  const featuredItems = useMemo(() => {
+    const ids = new Set();
+    const available = menuItems.filter((item) => item.available);
+    const picked = [];
+    while (picked.length < 3 && picked.length < available.length) {
+      const candidate = available[Math.floor(Math.random() * available.length)];
+      if (!ids.has(candidate.id)) {
+        ids.add(candidate.id);
+        picked.push(candidate);
+      }
+    }
+    return picked;
+  }, [menuItems]);
 
   const slides = featuredItems.map((item, idx) => ({
     ...getSlideInfo(item, idx, t),

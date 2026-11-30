@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,8 +10,8 @@ import {
   View,
 } from "react-native";
 import { formatIDR, useApp } from "../AppContext";
+import { colors, radii, shadow } from "../theme";
 
-const ACCENT = "#f97316";
 const PAYMENTS = [
   { id: "qris", label: "QRIS" },
   { id: "cash", label: "Cash" },
@@ -29,7 +30,11 @@ export function CheckoutScreen({ onBack, onDone }) {
 
   const submit = async () => {
     if (!name.trim()) {
-      setError("Please enter your name.");
+      Alert.alert("Data belum lengkap", "Silakan isi nama Anda terlebih dahulu.", [{ text: "OK" }]);
+      return;
+    }
+    if (orderType === "dine-in" && !table.trim()) {
+      Alert.alert("Data belum lengkap", "Silakan isi nomor meja Anda.", [{ text: "OK" }]);
       return;
     }
     setSubmitting(true);
@@ -51,11 +56,17 @@ export function CheckoutScreen({ onBack, onDone }) {
 
   if (placed) {
     return (
-      <View style={styles.center}>
+      <View style={styles.successWrap}>
+        <View style={styles.successCircle}>
+          <Text style={styles.successCheck}>✓</Text>
+        </View>
         <Text style={styles.successTitle}>Order Confirmed!</Text>
         <Text style={styles.successCode}>{placed.id}</Text>
         <Text style={styles.muted}>Your order is being prepared.</Text>
-        <Text style={styles.successTotal}>{formatIDR(placed.grandTotal)}</Text>
+        <View style={styles.successTotalCard}>
+          <Text style={styles.successTotalLabel}>Total Paid</Text>
+          <Text style={styles.successTotal}>{formatIDR(placed.grandTotal)}</Text>
+        </View>
         <Pressable
           style={styles.primaryBtn}
           onPress={() => {
@@ -79,7 +90,13 @@ export function CheckoutScreen({ onBack, onDone }) {
       <Text style={styles.title}>Checkout</Text>
 
       <Text style={styles.label}>Customer name</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Enter your name" />
+      <TextInput
+        style={styles.input}
+        value={name}
+        onChangeText={setName}
+        placeholder="Enter your name"
+        placeholderTextColor={colors.textMuted}
+      />
 
       <Text style={styles.label}>Service type</Text>
       <View style={styles.typeRow}>
@@ -99,7 +116,13 @@ export function CheckoutScreen({ onBack, onDone }) {
       {orderType === "dine-in" && (
         <>
           <Text style={styles.label}>Table number</Text>
-          <TextInput style={styles.input} value={table} onChangeText={setTable} keyboardType="number-pad" />
+          <TextInput
+            style={styles.input}
+            value={table}
+            onChangeText={setTable}
+            keyboardType="number-pad"
+            placeholderTextColor={colors.textMuted}
+          />
         </>
       )}
 
@@ -121,6 +144,7 @@ export function CheckoutScreen({ onBack, onDone }) {
         <Row label="Subtotal" value={formatIDR(subtotal)} />
         <Row label="Tax (10%)" value={formatIDR(tax)} />
         <Row label="Service (5%)" value={formatIDR(serviceFee)} />
+        <View style={styles.divider} />
         <Row label="Total" value={formatIDR(grandTotal)} bold />
       </View>
 
@@ -143,31 +167,64 @@ function Row({ label, value, bold }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  back: { color: ACCENT, fontWeight: "600" },
-  title: { fontSize: 22, fontWeight: "800", color: "#1f2937", marginBottom: 16 },
-  label: { fontSize: 13, fontWeight: "700", color: "#374151", marginTop: 12, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 12, fontSize: 15, backgroundColor: "#fff" },
+  container: { flex: 1, backgroundColor: colors.bg },
+  back: { color: colors.accent, fontWeight: "700", fontSize: 15 },
+  title: { fontSize: 22, fontWeight: "800", color: colors.text, marginBottom: 6 },
+  label: { fontSize: 13, fontWeight: "700", color: colors.text, marginTop: 14, marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: 13,
+    fontSize: 15,
+    backgroundColor: colors.card,
+    color: colors.text,
+  },
   typeRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  typeBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#e5e7eb" },
-  typeBtnActive: { backgroundColor: ACCENT, borderColor: ACCENT },
-  typeText: { fontSize: 14, fontWeight: "600", color: "#374151" },
+  typeBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: radii.md,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  typeBtnActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  typeText: { fontSize: 14, fontWeight: "600", color: colors.text },
   typeTextActive: { color: "#fff" },
-  payBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#e5e7eb" },
-  payText: { fontSize: 14, fontWeight: "600", color: "#374151" },
-  summary: { backgroundColor: "#fff", borderRadius: 12, padding: 16, marginTop: 20, marginBottom: 12 },
-  summaryTitle: { fontSize: 15, fontWeight: "700", color: "#1f2937", marginBottom: 10 },
-  row: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
-  rowLabel: { color: "#374151", fontSize: 14 },
-  rowValue: { color: "#374151", fontSize: 14, fontWeight: "600" },
-  bold: { fontWeight: "800", color: "#1f2937" },
-  error: { color: "#ef4444", marginBottom: 12 },
-  primaryBtn: { backgroundColor: ACCENT, borderRadius: 10, paddingVertical: 14, alignItems: "center", marginTop: 4 },
+  payBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: radii.md,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  payText: { fontSize: 14, fontWeight: "600", color: colors.text },
+  summary: {
+    backgroundColor: colors.card,
+    borderRadius: radii.md,
+    padding: 16,
+    marginTop: 20,
+    marginBottom: 12,
+    ...shadow.card,
+  },
+  summaryTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginBottom: 12 },
+  row: { flexDirection: "row", justifyContent: "space-between", marginBottom: 10 },
+  rowLabel: { color: colors.textMuted, fontSize: 14 },
+  rowValue: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: 6 },
+  bold: { fontWeight: "800", color: colors.text, fontSize: 16 },
+  error: { color: colors.danger, marginBottom: 12 },
+  primaryBtn: { backgroundColor: colors.accent, borderRadius: radii.md, paddingVertical: 15, alignItems: "center", marginTop: 4 },
   primaryBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  successTitle: { fontSize: 24, fontWeight: "800", color: "#16a34a" },
-  successCode: { fontSize: 22, fontWeight: "800", color: ACCENT, marginTop: 12 },
-  successTotal: { fontSize: 16, fontWeight: "700", color: "#1f2937", marginTop: 8 },
-  muted: { color: "#6b7280", marginTop: 8, textAlign: "center" },
-  successBtn: { marginTop: 20 },
+  successWrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.bg, paddingBottom: 80 },
+  successCircle: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.success, alignItems: "center", justifyContent: "center", marginBottom: 18 },
+  successCheck: { color: "#fff", fontSize: 44, fontWeight: "800", lineHeight: 52 },
+  successTitle: { fontSize: 24, fontWeight: "800", color: colors.text },
+  successCode: { fontSize: 20, fontWeight: "800", color: colors.accent, marginTop: 10 },
+  successTotalCard: { backgroundColor: colors.card, borderRadius: radii.md, paddingHorizontal: 32, paddingVertical: 14, marginTop: 16, alignItems: "center", ...shadow.card },
+  successTotalLabel: { fontSize: 12, color: colors.textMuted, fontWeight: "600" },
+  successTotal: { fontSize: 22, fontWeight: "800", color: colors.text, marginTop: 2 },
+  muted: { color: colors.textMuted, marginTop: 10, textAlign: "center", lineHeight: 20 },
 });

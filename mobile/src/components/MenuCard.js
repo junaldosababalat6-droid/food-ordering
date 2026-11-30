@@ -9,14 +9,18 @@ import {
   View,
 } from "react-native";
 import { formatIDR, useApp } from "../AppContext";
-
-const ACCENT = "#f97316";
+import { colors, radii, shadow } from "../theme";
 
 export function MenuCard({ item, compact = false }) {
   const { addToCart } = useApp();
   const [visible, setVisible] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
+
+  const open = () => {
+    if (!item.available) return;
+    setVisible(true);
+  };
 
   const add = () => {
     addToCart(item, quantity, notes);
@@ -29,24 +33,32 @@ export function MenuCard({ item, compact = false }) {
     <>
       <Pressable
         style={[styles.card, compact && styles.cardCompact]}
-        onPress={() => item.available && setVisible(true)}
+        onPress={open}
         disabled={!item.available}
       >
-        <Image source={{ uri: item.image }} style={styles.image} />
-        <View style={styles.info}>
+        <Image
+          source={{ uri: item.image }}
+          style={compact ? styles.imageCompact : styles.image}
+        />
+        <View style={compact ? styles.infoCompact : styles.info}>
           <Text style={styles.name} numberOfLines={2}>{item.nameEn || item.name}</Text>
           <Text style={styles.price}>{formatIDR(item.price)}</Text>
           {item.available ? (
-            <Pressable style={styles.addBtn} onPress={() => setVisible(true)}>
+            <Pressable
+              style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
+              onPress={open}
+            >
               <Text style={styles.addBtnText}>Add to Cart</Text>
             </Pressable>
           ) : (
-            <Text style={styles.soldOut}>Sold out</Text>
+            <View style={styles.soldOutPill}>
+              <Text style={styles.soldOutText}>Sold out</Text>
+            </View>
           )}
         </View>
       </Pressable>
 
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+      <Modal visible={visible} transparent animationType="slide" onRequestClose={() => setVisible(false)}>
         <Pressable style={styles.backdrop} onPress={() => setVisible(false)}>
           <Pressable style={styles.modal} onPress={() => {}}>
             <Image source={{ uri: item.image }} style={styles.modalImage} />
@@ -58,6 +70,7 @@ export function MenuCard({ item, compact = false }) {
             <TextInput
               style={styles.input}
               placeholder="e.g. no ice, extra spicy"
+              placeholderTextColor={colors.textMuted}
               value={notes}
               onChangeText={setNotes}
             />
@@ -65,7 +78,7 @@ export function MenuCard({ item, compact = false }) {
             <Text style={styles.label}>Quantity</Text>
             <View style={styles.qtyRow}>
               <Pressable style={styles.qtyBtn} onPress={() => setQuantity((q) => Math.max(1, q - 1))}>
-                <Text style={styles.qtyBtnText}>-</Text>
+                <Text style={styles.qtyBtnText}>−</Text>
               </Pressable>
               <Text style={styles.qtyValue}>{quantity}</Text>
               <Pressable style={styles.qtyBtn} onPress={() => setQuantity((q) => q + 1)}>
@@ -73,8 +86,8 @@ export function MenuCard({ item, compact = false }) {
               </Pressable>
             </View>
 
-            <Pressable style={[styles.addBtn, styles.modalAdd]} onPress={add}>
-              <Text style={styles.addBtnText}>Add to Cart ({formatIDR(item.price * quantity)})</Text>
+            <Pressable style={styles.modalAdd} onPress={add}>
+              <Text style={styles.addBtnText}>Add to Cart · {formatIDR(item.price * quantity)}</Text>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -86,41 +99,84 @@ export function MenuCard({ item, compact = false }) {
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: colors.card,
+    borderRadius: radii.md,
     padding: 10,
     marginBottom: 12,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    ...shadow.card,
   },
-  cardCompact: { flexDirection: "column", width: "48%" },
-  image: { width: 90, height: 90, borderRadius: 10 },
-  info: { flex: 1, marginLeft: 10, justifyContent: "space-between" },
-  name: { fontSize: 15, fontWeight: "700", color: "#1f2937" },
-  price: { fontSize: 14, fontWeight: "700", color: ACCENT, marginVertical: 4 },
+  cardCompact: {
+    flexDirection: "column",
+    width: "48%",
+    padding: 8,
+  },
+  image: { width: 96, height: 96, borderRadius: radii.md },
+  imageCompact: {
+    width: "100%",
+    height: 110,
+    borderRadius: radii.md,
+    marginBottom: 8,
+  },
+  info: { flex: 1, marginLeft: 12, justifyContent: "space-between" },
+  infoCompact: { flex: 1, justifyContent: "space-between" },
+  name: { fontSize: 15, fontWeight: "700", color: colors.text },
+  price: { fontSize: 14, fontWeight: "800", color: colors.accent, marginVertical: 4 },
   addBtn: {
-    backgroundColor: ACCENT,
-    borderRadius: 8,
-    paddingVertical: 7,
+    backgroundColor: colors.accent,
+    borderRadius: radii.sm,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     alignSelf: "flex-start",
   },
+  pressed: { backgroundColor: colors.accentDark },
   addBtnText: { color: "#fff", fontWeight: "700", fontSize: 13 },
-  soldOut: { color: "#ef4444", fontWeight: "700", fontSize: 13 },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 20 },
-  modal: { backgroundColor: "#fff", borderRadius: 16, padding: 16 },
-  modalImage: { width: "100%", height: 180, borderRadius: 12 },
-  modalName: { fontSize: 20, fontWeight: "800", color: "#1f2937", marginTop: 12 },
-  modalPrice: { fontSize: 18, fontWeight: "700", color: ACCENT, marginTop: 4 },
-  modalDesc: { fontSize: 14, color: "#6b7280", marginTop: 8 },
-  label: { fontSize: 13, fontWeight: "700", color: "#374151", marginTop: 12 },
-  input: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 8, padding: 10, marginTop: 6, fontSize: 14 },
-  qtyRow: { flexDirection: "row", alignItems: "center", marginTop: 8 },
-  qtyBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#f3f4f6", alignItems: "center", justifyContent: "center" },
-  qtyBtnText: { fontSize: 20, fontWeight: "700", color: "#374151" },
-  qtyValue: { marginHorizontal: 16, fontSize: 16, fontWeight: "700" },
-  modalAdd: { alignSelf: "stretch", alignItems: "center", marginTop: 16 },
+  soldOutPill: {
+    backgroundColor: "#fee2e2",
+    borderRadius: radii.sm,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    alignSelf: "flex-start",
+  },
+  soldOutText: { color: colors.danger, fontWeight: "700", fontSize: 12 },
+  backdrop: { flex: 1, backgroundColor: "rgba(15,23,42,0.55)", justifyContent: "flex-end" },
+  modal: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingBottom: 32,
+    maxHeight: "92%",
+  },
+  modalImage: { width: "100%", height: 180, borderRadius: radii.md },
+  modalName: { fontSize: 20, fontWeight: "800", color: colors.text, marginTop: 14 },
+  modalPrice: { fontSize: 18, fontWeight: "800", color: colors.accent, marginTop: 4 },
+  modalDesc: { fontSize: 14, color: colors.textMuted, marginTop: 8, lineHeight: 20 },
+  label: { fontSize: 13, fontWeight: "700", color: colors.text, marginTop: 16, marginBottom: 6 },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: 12,
+    fontSize: 14,
+    backgroundColor: colors.bg,
+    color: colors.text,
+  },
+  qtyRow: { flexDirection: "row", alignItems: "center" },
+  qtyBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  qtyBtnText: { fontSize: 22, fontWeight: "700", color: colors.accent, lineHeight: 24 },
+  qtyValue: { marginHorizontal: 18, fontSize: 17, fontWeight: "800", color: colors.text },
+  modalAdd: {
+    backgroundColor: colors.accent,
+    borderRadius: radii.md,
+    paddingVertical: 15,
+    alignItems: "center",
+    marginTop: 20,
+  },
 });

@@ -1,7 +1,13 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
-import { Utensils, QrCode } from "lucide-react";
+import { Utensils, QrCode, Sparkles, Zap, BadgeCheck } from "lucide-react";
+
+const FEATURES = [
+  { icon: Sparkles, label: "AI Recommendations" },
+  { icon: Zap, label: "Fast Ordering" },
+  { icon: BadgeCheck, label: "Track in Real Time" },
+];
 
 export const LandingPage = () => {
   const { tableNumber, setTableNumber, t } = useApp();
@@ -28,7 +34,7 @@ export const LandingPage = () => {
         <form onSubmit={handleStart}>
           <div className="form-group">
             <label className="form-label">
-              <QrCode size={16} style={{ display: "inline", marginRight: "6px" }} />
+              <QrCode size={16} style={{ display: "inline", marginRight: "6px", verticalAlign: "text-bottom" }} />
               {t.tableNumber}
             </label>
             <input
@@ -46,6 +52,15 @@ export const LandingPage = () => {
             {t.startOrdering}
           </button>
         </form>
+      </div>
+
+      <div className="landing-features">
+        {FEATURES.map((f) => (
+          <div key={f.label} className="landing-feature">
+            <f.icon size={18} className="landing-feature-icon" />
+            <span>{f.label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

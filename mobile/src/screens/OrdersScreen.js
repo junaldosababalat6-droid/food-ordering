@@ -9,14 +9,13 @@ import {
   View,
 } from "react-native";
 import { formatIDR, useApp } from "../AppContext";
+import { colors, radii, shadow } from "../theme";
 
-const ACCENT = "#f97316";
-
-const statusColor = {
-  pending: "#f59e0b",
-  "in-progress": "#3b82f6",
-  completed: "#16a34a",
-  cancelled: "#ef4444",
+const statusStyle = {
+  pending: { bg: "#fef3c7", fg: "#b45309" },
+  "in-progress": { bg: "#dbeafe", fg: "#1d4ed8" },
+  completed: { bg: "#dcfce7", fg: "#15803d" },
+  cancelled: { bg: "#fee2e2", fg: "#b91c1c" },
 };
 
 export function OrdersScreen() {
@@ -31,58 +30,88 @@ export function OrdersScreen() {
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.search}
-        placeholder="Search by order number or name..."
-        value={search}
-        onChangeText={setSearch}
-      />
+      <Text style={styles.title}>Orders</Text>
 
-      <Pressable style={styles.refresh} onPress={reloadOrders}>
-        <Text style={styles.refreshText}>{ordersLoading ? "Refreshing..." : "Refresh"}</Text>
-      </Pressable>
+      <View style={styles.searchRow}>
+        <TextInput
+          style={styles.search}
+          placeholder="Search by order number or name..."
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+        />
+        <Pressable style={styles.refresh} onPress={reloadOrders}>
+          <Text style={styles.refreshText}>{ordersLoading ? "…" : "Refresh"}</Text>
+        </Pressable>
+      </View>
 
-      {ordersLoading && <ActivityIndicator color={ACCENT} style={{ marginTop: 10 }} />}
+      {ordersLoading && <ActivityIndicator color={colors.accent} style={{ marginTop: 10 }} />}
 
       <FlatList
         data={filtered}
         keyExtractor={(o) => o.id}
         contentContainerStyle={{ paddingBottom: 120 }}
-        ListEmptyComponent={<Text style={styles.empty}>No orders found.</Text>}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.header}>
-              <Text style={styles.code}>{item.id}</Text>
-              <View style={[styles.statusBadge, { backgroundColor: statusColor[item.status] || "#6b7280" }]}>
-                <Text style={styles.statusText}>{item.status}</Text>
-              </View>
-            </View>
-            <Text style={styles.meta}>
-              {item.customerName} · {item.orderType} {item.tableNumber ? `· Table ${item.tableNumber}` : ""}
-            </Text>
-            <Text style={styles.items}>
-              {item.items.map((i) => `${i.quantity}x ${i.nameEn || i.name}`).join(", ")}
-            </Text>
-            <Text style={styles.total}>{formatIDR(item.grandTotal)}</Text>
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyIcon}>📦</Text>
+            <Text style={styles.emptyText}>No orders found.</Text>
           </View>
-        )}
+        }
+        renderItem={({ item }) => {
+          const s = statusStyle[item.status] || { bg: colors.border, fg: colors.textMuted };
+          return (
+            <View style={styles.card}>
+              <View style={styles.header}>
+                <Text style={styles.code}>{item.id}</Text>
+                <View style={[styles.statusBadge, { backgroundColor: s.bg }]}>
+                  <Text style={[styles.statusText, { color: s.fg }]}>{item.status}</Text>
+                </View>
+              </View>
+              <Text style={styles.meta}>
+                {item.customerName} · {item.orderType} {item.tableNumber ? `· Table ${item.tableNumber}` : ""}
+              </Text>
+              <Text style={styles.items} numberOfLines={2}>
+                {item.items.map((i) => `${i.quantity}x ${i.nameEn || i.name}`).join(", ")}
+              </Text>
+              <Text style={styles.total}>{formatIDR(item.grandTotal)}</Text>
+            </View>
+          );
+        }}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: "#f9fafb" },
-  search: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 12, fontSize: 15, backgroundColor: "#fff" },
-  refresh: { alignSelf: "flex-start", marginTop: 10, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, backgroundColor: "#eef2ff" },
-  refreshText: { color: "#4f46e5", fontWeight: "700" },
-  card: { backgroundColor: "#fff", borderRadius: 12, padding: 14, marginTop: 12 },
+  container: { flex: 1, paddingHorizontal: 16, paddingTop: 16, backgroundColor: colors.bg },
+  title: { fontSize: 22, fontWeight: "800", color: colors.text, marginBottom: 12 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  search: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: 13,
+    fontSize: 15,
+    backgroundColor: colors.card,
+    color: colors.text,
+  },
+  refresh: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: radii.md,
+    backgroundColor: colors.accentSoft,
+  },
+  refreshText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
+  card: { backgroundColor: colors.card, borderRadius: radii.md, padding: 14, marginTop: 12, ...shadow.card },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  code: { fontSize: 16, fontWeight: "800", color: "#1f2937" },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  statusText: { color: "#fff", fontSize: 12, fontWeight: "700", textTransform: "capitalize" },
-  meta: { color: "#6b7280", fontSize: 13, marginTop: 6 },
-  items: { color: "#374151", fontSize: 13, marginTop: 6 },
-  total: { color: ACCENT, fontWeight: "800", fontSize: 15, marginTop: 8 },
-  empty: { textAlign: "center", color: "#6b7280", marginTop: 40 },
+  code: { fontSize: 16, fontWeight: "800", color: colors.text },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  statusText: { fontSize: 12, fontWeight: "700", textTransform: "capitalize" },
+  meta: { color: colors.textMuted, fontSize: 13, marginTop: 6 },
+  items: { color: colors.text, fontSize: 13, marginTop: 6, lineHeight: 18 },
+  total: { color: colors.accent, fontWeight: "800", fontSize: 15, marginTop: 8 },
+  empty: { alignItems: "center", marginTop: 40 },
+  emptyIcon: { fontSize: 40, marginBottom: 8 },
+  emptyText: { textAlign: "center", color: colors.textMuted, fontSize: 15 },
 });

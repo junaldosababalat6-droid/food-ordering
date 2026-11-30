@@ -1,14 +1,15 @@
 import { StatusBar } from "expo-status-bar";
 import React, { useState } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppProvider, useApp } from "./src/AppContext";
 import { MenuScreen } from "./src/screens/MenuScreen";
 import { AiScreen } from "./src/screens/AiScreen";
 import { CartScreen } from "./src/screens/CartScreen";
 import { CheckoutScreen } from "./src/screens/CheckoutScreen";
 import { OrdersScreen } from "./src/screens/OrdersScreen";
+import { colors } from "./src/theme";
 
-const ACCENT = "#f97316";
 const TABS = [
   { id: "menu", label: "Menu", icon: "🍽" },
   { id: "ai", label: "AI", icon: "✨" },
@@ -18,25 +19,30 @@ const TABS = [
 
 function AppShell() {
   const { cartCount } = useApp();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState("menu");
   const [checkout, setCheckout] = useState(false);
 
   if (checkout) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <View style={[styles.safe, { paddingTop: insets.top }]}>
         <StatusBar style="dark" />
         <CheckoutScreen onBack={() => setCheckout(false)} onDone={() => { setCheckout(false); setTab("orders"); }} />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <View style={styles.safe}>
       <StatusBar style="dark" />
 
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>KulinerKita</Text>
-        <Text style={styles.headerSub}>Scan · Order · Enjoy</Text>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.headerRow}>
+          <Text style={styles.headerTitle}>
+            <Text style={styles.headerTitleA}>Kuliner</Text>
+            <Text style={styles.headerTitleB}>Kita</Text>
+          </Text>
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -46,59 +52,87 @@ function AppShell() {
         {tab === "orders" && <OrdersScreen />}
       </View>
 
-      <View style={styles.tabBar}>
-        {TABS.map((t) => (
-          <Pressable key={t.id} style={styles.tab} onPress={() => setTab(t.id)}>
-            <Text style={styles.tabIcon}>{t.icon}</Text>
-            <Text style={[styles.tabLabel, tab === t.id && styles.tabLabelActive]}>{t.label}</Text>
-            {t.id === "cart" && cartCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{cartCount}</Text>
+      <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        {TABS.map((t) => {
+          const active = tab === t.id;
+          return (
+            <Pressable key={t.id} style={styles.tab} onPress={() => setTab(t.id)}>
+              <View style={[styles.tabIconWrap, active && styles.tabIconWrapActive]}>
+                <Text style={styles.tabIcon}>{t.icon}</Text>
+                {t.id === "cart" && cartCount > 0 && (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{cartCount > 9 ? "9+" : cartCount}</Text>
+                  </View>
+                )}
               </View>
-            )}
-          </Pressable>
-        ))}
+              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{t.label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppShell />
-    </AppProvider>
+    <SafeAreaProvider>
+      <AppProvider>
+        <AppShell />
+      </AppProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#f9fafb" },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  headerTitle: { fontSize: 22, fontWeight: "800", color: ACCENT },
-  headerSub: { fontSize: 12, color: "#6b7280" },
+  safe: { flex: 1, backgroundColor: colors.bg },
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerTitle: { fontSize: 24, fontWeight: "800", letterSpacing: -0.5 },
+  headerTitleA: { color: colors.accent },
+  headerTitleB: { color: colors.accentDark },
   body: { flex: 1 },
   tabBar: {
     flexDirection: "row",
     borderTopWidth: 1,
-    borderTopColor: "#e5e7eb",
-    backgroundColor: "#fff",
-    paddingVertical: 6,
+    borderTopColor: colors.border,
+    backgroundColor: colors.card,
+    paddingTop: 6,
+    paddingHorizontal: 8,
   },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 6, position: "relative" },
-  tabIcon: { fontSize: 20 },
-  tabLabel: { fontSize: 11, marginTop: 2, color: "#6b7280" },
-  tabLabelActive: { color: ACCENT, fontWeight: "700" },
+  tab: { flex: 1, alignItems: "center" },
+  tabIconWrap: {
+    width: 44,
+    height: 30,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabIconWrapActive: { backgroundColor: colors.accentSoft },
+  tabIcon: { fontSize: 20, lineHeight: 24 },
+  tabLabel: { fontSize: 11, marginTop: 3, color: colors.textMuted, fontWeight: "600" },
+  tabLabelActive: { color: colors.accent, fontWeight: "800" },
   badge: {
     position: "absolute",
-    top: 0,
-    right: "20%",
-    backgroundColor: "#ef4444",
+    top: -4,
+    right: -2,
+    backgroundColor: colors.danger,
     borderRadius: 10,
     minWidth: 18,
     height: 18,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 4,
+    paddingHorizontal: 5,
   },
-  badgeText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  badgeText: { color: "#fff", fontSize: 10, fontWeight: "800" },
 });

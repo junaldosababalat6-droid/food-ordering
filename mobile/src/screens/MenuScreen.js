@@ -11,8 +11,8 @@ import {
 } from "react-native";
 import { CATEGORIES, useApp } from "../AppContext";
 import { MenuCard } from "../components/MenuCard";
-
-const ACCENT = "#f97316";
+import { PromoBanner } from "../components/PromoBanner";
+import { colors, radii } from "../theme";
 
 export function MenuScreen() {
   const { menu, menuLoading, menuError, reloadMenu } = useApp();
@@ -29,7 +29,7 @@ export function MenuScreen() {
   if (menuLoading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={ACCENT} />
+        <ActivityIndicator size="large" color={colors.accent} />
         <Text style={styles.muted}>Loading menu...</Text>
       </View>
     );
@@ -38,7 +38,8 @@ export function MenuScreen() {
   if (menuError) {
     return (
       <View style={styles.center}>
-        <Text style={styles.error}>{menuError}</Text>
+        <Text style={styles.errorTitle}>Could not load the menu</Text>
+        <Text style={styles.muted}>{menuError}</Text>
         <Pressable style={styles.primaryBtn} onPress={reloadMenu}>
           <Text style={styles.primaryBtnText}>Retry</Text>
         </Pressable>
@@ -48,30 +49,29 @@ export function MenuScreen() {
 
   return (
     <View style={styles.container}>
-      <TextInput
-        style={styles.search}
-        placeholder="Search food & drinks..."
-        value={search}
-        onChangeText={setSearch}
-      />
+      <View style={styles.header}>
+        <PromoBanner />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips}>
-        <Pressable
-          style={[styles.chip, category === "all" && styles.chipActive]}
-          onPress={() => setCategory("all")}
+        <TextInput
+          style={styles.search}
+          placeholder="Search food & drinks..."
+          placeholderTextColor={colors.textMuted}
+          value={search}
+          onChangeText={setSearch}
+        />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chips}
+          contentContainerStyle={styles.chipsContent}
         >
-          <Text style={[styles.chipText, category === "all" && styles.chipTextActive]}>All</Text>
-        </Pressable>
-        {CATEGORIES.map((c) => (
-          <Pressable
-            key={c.id}
-            style={[styles.chip, category === c.id && styles.chipActive]}
-            onPress={() => setCategory(c.id)}
-          >
-            <Text style={[styles.chipText, category === c.id && styles.chipTextActive]}>{c.label}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+          <Chip label="All" active={category === "all"} onPress={() => setCategory("all")} />
+          {CATEGORIES.map((c) => (
+            <Chip key={c.id} label={c.label} active={category === c.id} onPress={() => setCategory(c.id)} />
+          ))}
+        </ScrollView>
+      </View>
 
       <FlatList
         data={filtered}
@@ -79,26 +79,70 @@ export function MenuScreen() {
         renderItem={({ item }) => <MenuCard item={item} compact />}
         numColumns={2}
         columnWrapperStyle={styles.colWrap}
-        contentContainerStyle={{ paddingBottom: 120 }}
-        ListEmptyComponent={<Text style={styles.empty}>No menu items found.</Text>}
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyIcon}>🍽</Text>
+            <Text style={styles.emptyText}>No menu items found.</Text>
+          </View>
+        }
       />
     </View>
   );
 }
 
+function Chip({ label, active, onPress }) {
+  return (
+    <Pressable style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20 },
-  muted: { color: "#6b7280", marginTop: 8 },
-  error: { color: "#ef4444", marginBottom: 12, textAlign: "center" },
-  search: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 12, fontSize: 15, backgroundColor: "#fff", marginBottom: 12 },
-  chips: { flexGrow: 0, marginBottom: 12 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: "#f3f4f6", marginRight: 8 },
-  chipActive: { backgroundColor: ACCENT },
-  chipText: { fontSize: 13, fontWeight: "600", color: "#374151" },
+  container: { flex: 1 },
+  header: { paddingHorizontal: 16, paddingTop: 12 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  muted: { color: colors.textMuted, marginTop: 10, textAlign: "center", lineHeight: 20 },
+  errorTitle: { fontSize: 18, fontWeight: "800", color: colors.text, marginBottom: 6 },
+  search: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: 13,
+    fontSize: 15,
+    backgroundColor: colors.card,
+    color: colors.text,
+    marginBottom: 10,
+  },
+  chips: {
+    flexGrow: 0,
+    flexShrink: 0,
+    marginBottom: 14,
+  },
+  chipsContent: {
+    paddingRight: 8,
+    paddingVertical: 2,
+  },
+  chip: {
+    height: 36,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginRight: 8,
+  },
+  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.text },
   chipTextActive: { color: "#fff" },
   colWrap: { justifyContent: "space-between" },
-  empty: { textAlign: "center", color: "#6b7280", marginTop: 40 },
-  primaryBtn: { backgroundColor: ACCENT, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 20 },
-  primaryBtnText: { color: "#fff", fontWeight: "700" },
+  listContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
+  empty: { alignItems: "center", marginTop: 40 },
+  emptyIcon: { fontSize: 40, marginBottom: 8 },
+  emptyText: { textAlign: "center", color: colors.textMuted, fontSize: 15 },
+  primaryBtn: { backgroundColor: colors.accent, borderRadius: radii.md, paddingVertical: 12, paddingHorizontal: 28, marginTop: 12 },
+  primaryBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
 });

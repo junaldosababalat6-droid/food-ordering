@@ -100,14 +100,16 @@ publish setiap push ke `main`.
 **Sekali setup:**
 
 1. Buka **Settings → Secrets and variables → Actions → Variables**.
-2. Tambah variabel **`VITE_API_URL`** = URL API Render (tanpa slash di akhir),
-   contoh: `https://food-ordering-api.onrender.com`.
+2. **(Opsional)** Tambah variabel **`VITE_API_URL`** = URL API Render (tanpa slash
+   di akhir), contoh: `https://food-ordering-api.onrender.com`. Jika tidak diisi,
+   build otomatis memakai URL default di `src/utils/apiBase.js`.
 3. Buka **Settings → Pages** → **Build and deployment → Source** = **GitHub Actions**.
 4. Push ke `main` (atau jalankan workflow **Deploy to GitHub Pages** manual).
 5. Web live di `https://<username>.github.io/food-ordering/`.
 
-> Jika `VITE_API_URL` kosong, workflow sengaja gagal supaya web tidak terpublish
-> dengan API `localhost`.
+> Jika `VITE_API_URL` kosong, build tetap jalan dan memakai API default
+> `https://food-ordering-api.onrender.com` (lihat `src/utils/apiBase.js`).
+> Set variabel hanya kalau URL Render berbeda.
 
 ---
 

@@ -3,8 +3,8 @@ import { AddNote } from "../components/notes/AddNote";
 import { Login } from "../components/notes/Login";
 import { NotesList } from "../components/notes/NotesList";
 import "./NotesPage.css";
+import { API_BASE as API_URL } from "../utils/apiBase";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 const TOKEN_KEY = "bite_dash_notes_token";
 const USERNAME_KEY = "bite_dash_notes_username";
 

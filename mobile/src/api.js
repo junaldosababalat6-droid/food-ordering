@@ -37,4 +37,12 @@ export async function askAi(payload) {
   }));
 }
 
+export async function askAiChat(message) {
+  return readJson(await fetch(`${API_URL}/api/ai/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  }));
+}
+
 export { API_URL };
